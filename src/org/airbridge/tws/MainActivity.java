@@ -38,6 +38,7 @@ import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -128,6 +129,9 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private Switch swVocalEnhance;
     private Switch swHiRes;
     private Switch swGoldenSound;
+    private Button btnCalibrateGoldenSound;
+    private View rowGoldenSound;
+    private AlertDialog mGoldenHearingDialog;
     private Switch swShowNotification;
     private Switch swSuppressGoogle;
     private TextView tvSuppressGoogleDesc;
@@ -494,6 +498,8 @@ public class MainActivity extends Activity implements BudsState.Listener {
         tvCaseWearStatus = findViewById(R.id.tv_case_wear_status);
         btnRingBuds = findViewById(R.id.btn_ring_buds);
         swGoldenSound = findViewById(R.id.sw_golden_sound);
+        btnCalibrateGoldenSound = findViewById(R.id.btn_calibrate_golden_sound);
+        rowGoldenSound = findViewById(R.id.row_golden_sound);
         btnFitTest = findViewById(R.id.btn_fit_test);
         btnPersonalAnc = findViewById(R.id.btn_personal_anc);
         tvPersonalAncBadge = findViewById(R.id.tv_personal_anc_badge);
@@ -912,6 +918,8 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (swGoldenSound != null) swGoldenSound.setOnCheckedChangeListener((btn, checked) -> {
             if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_GOLDEN_SOUND, checked ? 1 : 0);
         });
+        if (btnCalibrateGoldenSound != null) btnCalibrateGoldenSound.setOnClickListener(v -> showGoldenHearingTestDialog());
+        if (rowGoldenSound != null) rowGoldenSound.setOnClickListener(v -> showGoldenHearingTestDialog());
         if (swHighVolumeBoost != null) swHighVolumeBoost.setOnCheckedChangeListener((btn, checked) -> {
             if (btn.isPressed() && mService != null) mService.setHighVolumeBoost(checked);
         });
@@ -2547,6 +2555,160 @@ public class MainActivity extends Activity implements BudsState.Listener {
         });
 
         mPersonalAncDialog.show();
+    }
+
+    private void showGoldenHearingTestDialog() {
+        if (mService == null || mService.getState().connState != BudsState.ConnState.CONNECTED) {
+            Toast.makeText(this, "Connect to earbuds first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        View view = getLayoutInflater().inflate(R.layout.dialog_golden_hearing_test, null);
+
+        TextView tvStep = view.findViewById(R.id.tv_test_step);
+        TextView tvEarBadge = view.findViewById(R.id.tv_test_ear_badge);
+        ProgressBar pbProgress = view.findViewById(R.id.pb_test_progress);
+        TextView tvFreq = view.findViewById(R.id.tv_test_freq);
+        TextView tvPrompt = view.findViewById(R.id.tv_test_prompt);
+        TextView tvDbVal = view.findViewById(R.id.tv_test_db_val);
+        Button btnDbDown = view.findViewById(R.id.btn_test_db_down);
+        Button btnDbUp = view.findViewById(R.id.btn_test_db_up);
+        Button btnReplay = view.findViewById(R.id.btn_test_replay);
+        Button btnHeard = view.findViewById(R.id.btn_test_heard);
+
+        View llTestingPanel = view.findViewById(R.id.ll_test_testing_panel);
+        View llResultsPanel = view.findViewById(R.id.ll_test_results_panel);
+        TextView tvResultLeft = view.findViewById(R.id.tv_result_left_summary);
+        TextView tvResultRight = view.findViewById(R.id.tv_result_right_summary);
+        Button btnApplyDsp = view.findViewById(R.id.btn_test_apply_dsp);
+        Button btnCancel = view.findViewById(R.id.btn_test_cancel);
+
+        final String[] FREQ_NAMES = {"250 Hz", "500 Hz", "1000 Hz", "2000 Hz", "4000 Hz", "8000 Hz"};
+        final int[] DB_STEPS = {-55, -49, -41, -35, -25, -19, -11, -5, 3, 7, 13, 17};
+        final List<RealmeProtocol.HearingEnhanceNode> testNodes = new ArrayList<>();
+        final int[] currentStep = {0}; // 0 to 11
+        final int[] currentDbIdx = {4}; // -25 dB default starting node
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setView(view)
+            .setCancelable(true)
+            .create();
+        mGoldenHearingDialog = dialog;
+
+        Runnable updateUiAndPlayTone = new Runnable() {
+            @Override
+            public void run() {
+                int step = currentStep[0];
+                int ear = (step < 6) ? 1 : 2; // 1 = Left, 2 = Right
+                int band = (step % 6) + 1;    // 1 to 6
+                String earName = (ear == 1) ? "Left Ear" : "Right Ear";
+
+                if (tvStep != null) tvStep.setText("Step " + (step + 1) + " of 12");
+                if (tvEarBadge != null) {
+                    tvEarBadge.setText(ear == 1 ? "🎧 Left Ear" : "🎧 Right Ear");
+                    tvEarBadge.setTextColor(getColor(ear == 1 ? R.color.primary : R.color.info));
+                }
+                if (pbProgress != null) pbProgress.setProgress(step + 1);
+                if (tvFreq != null) tvFreq.setText(FREQ_NAMES[band - 1]);
+                if (tvPrompt != null) tvPrompt.setText("Can you hear the soft tone playing in your " + earName.toLowerCase() + "?");
+                if (tvDbVal != null) tvDbVal.setText(DB_STEPS[currentDbIdx[0]] + " dB");
+
+                if (mService != null) {
+                    mService.playHearingTone(ear, band, DB_STEPS[currentDbIdx[0]]);
+                }
+            }
+        };
+
+        if (btnDbDown != null) {
+            btnDbDown.setOnClickListener(v -> {
+                if (currentDbIdx[0] > 0) {
+                    currentDbIdx[0]--;
+                    int step = currentStep[0];
+                    int ear = (step < 6) ? 1 : 2;
+                    int band = (step % 6) + 1;
+                    if (tvDbVal != null) tvDbVal.setText(DB_STEPS[currentDbIdx[0]] + " dB");
+                    if (mService != null) mService.playHearingTone(ear, band, DB_STEPS[currentDbIdx[0]]);
+                }
+            });
+        }
+
+        if (btnDbUp != null) {
+            btnDbUp.setOnClickListener(v -> {
+                if (currentDbIdx[0] < DB_STEPS.length - 1) {
+                    currentDbIdx[0]++;
+                    int step = currentStep[0];
+                    int ear = (step < 6) ? 1 : 2;
+                    int band = (step % 6) + 1;
+                    if (tvDbVal != null) tvDbVal.setText(DB_STEPS[currentDbIdx[0]] + " dB");
+                    if (mService != null) mService.playHearingTone(ear, band, DB_STEPS[currentDbIdx[0]]);
+                }
+            });
+        }
+
+        if (btnReplay != null) {
+            btnReplay.setOnClickListener(v -> {
+                int step = currentStep[0];
+                int ear = (step < 6) ? 1 : 2;
+                int band = (step % 6) + 1;
+                if (mService != null) mService.playHearingTone(ear, band, DB_STEPS[currentDbIdx[0]]);
+            });
+        }
+
+        if (btnHeard != null) {
+            btnHeard.setOnClickListener(v -> {
+                int step = currentStep[0];
+                int ear = (step < 6) ? 1 : 2;
+                int band = (step % 6) + 1;
+                int chosenDb = DB_STEPS[currentDbIdx[0]];
+
+                testNodes.add(new RealmeProtocol.HearingEnhanceNode(ear, band, chosenDb));
+                if (mService != null) mService.pauseHearingTone();
+
+                if (step < 11) {
+                    currentStep[0]++;
+                    currentDbIdx[0] = 4; // Reset to -25 dB for next frequency band
+                    updateUiAndPlayTone.run();
+                } else {
+                    // All 12 steps complete! Show Results view
+                    if (llTestingPanel != null) llTestingPanel.setVisibility(View.GONE);
+                    if (llResultsPanel != null) llResultsPanel.setVisibility(View.VISIBLE);
+
+                    int sumL = 0, sumR = 0;
+                    for (int i = 0; i < 6; i++) sumL += testNodes.get(i).dbValue;
+                    for (int i = 6; i < 12; i++) sumR += testNodes.get(i).dbValue;
+                    int avgL = sumL / 6;
+                    int avgR = sumR / 6;
+                    if (tvResultLeft != null) tvResultLeft.setText(String.format("6 bands (Avg: %+d dB)", avgL));
+                    if (tvResultRight != null) tvResultRight.setText(String.format("6 bands (Avg: %+d dB)", avgR));
+                }
+            });
+        }
+
+        if (btnApplyDsp != null) {
+            btnApplyDsp.setOnClickListener(v -> {
+                if (mService != null) {
+                    int uniqueId = (int) (System.currentTimeMillis() & 0x7FFFFFFF);
+                    mService.commitHearingProfile(uniqueId, testNodes);
+                    if (swGoldenSound != null) swGoldenSound.setChecked(true);
+                }
+                dialog.dismiss();
+                Toast.makeText(MainActivity.this, "Personalized Golden Sound profile applied to earbuds DSP!", Toast.LENGTH_LONG).show();
+            });
+        }
+
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        dialog.setOnDismissListener(d -> {
+            if (mService != null) {
+                mService.stopHearingDetection();
+            }
+            mGoldenHearingDialog = null;
+        });
+
+        dialog.show();
+        updateUiAndPlayTone.run();
     }
 }
 

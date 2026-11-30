@@ -31,6 +31,7 @@ public class RealmeProtocol {
     public static final int OP_AUTO_POWER_OFF_QUERY = 0x11; // Cmd 0x0111
     public static final int OP_AUTO_POWER_OFF_SET = 0x0A;   // Cmd 0x040A
     public static final int OP_FACTORY_RESET = 0x08;        // Cmd 0x0408
+    public static final int OP_HEARING_DETECTION = 0x0E;    // Cmd 0x040E — Golden Sound hearing test and compensation
     public static final int OP_MULTI_CONNECT_INFO = 0x12; // Cmd 0x0112 (action 0x01 / 0x81)
     public static final int OP_OPERATE_MULTI_CONNECT = 0x0B; // Cmd 0x040B — verified realme multi-device operation (01=connect, 02=disconnect, 03=unpair)
     public static final int OP_OPERATE_MULTI_DEVICE = 0x29; // Cmd 0x0429 — secondary multi-device operation fallback
@@ -534,5 +535,59 @@ public class RealmeProtocol {
 
     public static byte[] buildPersonalAncStoredQuery() {
         return makePacket(OP_PERSONAL_ANC_STORED, 0x01, null);
+    }
+
+    public static class HearingEnhanceNode {
+        public final int ear;       // 1 = Left, 2 = Right
+        public final int freqBand;  // 1 to 6 (1=250Hz, 2=500Hz, 3=1kHz, 4=2kHz, 5=4kHz, 6=8kHz)
+        public final int dbValue;   // -55 to +17 dB
+
+        public HearingEnhanceNode(int ear, int freqBand, int dbValue) {
+            this.ear = ear;
+            this.freqBand = freqBand;
+            this.dbValue = dbValue;
+        }
+
+        public byte[] toBytes() {
+            return new byte[]{ (byte) ear, (byte) freqBand, (byte) dbValue };
+        }
+    }
+
+    public static byte[] buildPlayHearingTone(int ear, int freqBand, int dbValue) {
+        // Cmd 0x040E, payload: [0x03, 0x01, ear, freqBand, dbValue]
+        return makePacket(OP_HEARING_DETECTION, 0x04, new byte[]{
+            0x03, 0x01, (byte) ear, (byte) freqBand, (byte) dbValue
+        });
+    }
+
+    public static byte[] buildPauseHearingTone() {
+        // Cmd 0x040E, payload: [0x04, 0x00]
+        return makePacket(OP_HEARING_DETECTION, 0x04, new byte[]{ 0x04, 0x00 });
+    }
+
+    public static byte[] buildStopHearingDetection() {
+        // Cmd 0x040E, payload: [0x00]
+        return makePacket(OP_HEARING_DETECTION, 0x04, new byte[]{ 0x00 });
+    }
+
+    public static byte[] buildCommitHearingProfile(int uniqueId, java.util.List<HearingEnhanceNode> nodes) {
+        int count = nodes != null ? nodes.size() : 0;
+        byte[] payload = new byte[2 + count * 3 + 4];
+        payload[0] = 0x01;
+        payload[1] = (byte) (count & 0xFF);
+        int idx = 2;
+        if (nodes != null) {
+            for (HearingEnhanceNode node : nodes) {
+                payload[idx++] = (byte) node.ear;
+                payload[idx++] = (byte) node.freqBand;
+                payload[idx++] = (byte) node.dbValue;
+            }
+        }
+        // Unique ID (big-endian 4 bytes as in realme protocol)
+        payload[idx++] = (byte) ((uniqueId >> 24) & 0xFF);
+        payload[idx++] = (byte) ((uniqueId >> 16) & 0xFF);
+        payload[idx++] = (byte) ((uniqueId >> 8) & 0xFF);
+        payload[idx++] = (byte) (uniqueId & 0xFF);
+        return makePacket(OP_HEARING_DETECTION, 0x04, payload);
     }
 }

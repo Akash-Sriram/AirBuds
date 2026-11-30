@@ -1051,6 +1051,47 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         sendCmd(RealmeProtocol.OP_FACTORY_RESET, 0x04, new byte[]{0x01});
     }
 
+    public void playHearingTone(int ear, int freqBand, int dbValue) {
+        Log.d(TAG, "playHearingTone: ear=" + ear + ", freqBand=" + freqBand + ", db=" + dbValue);
+        sendCmd(RealmeProtocol.OP_HEARING_DETECTION, 0x04, new byte[]{
+            0x03, 0x01, (byte) ear, (byte) freqBand, (byte) dbValue
+        });
+    }
+
+    public void pauseHearingTone() {
+        Log.d(TAG, "pauseHearingTone");
+        sendCmd(RealmeProtocol.OP_HEARING_DETECTION, 0x04, new byte[]{ 0x04, 0x00 });
+    }
+
+    public void stopHearingDetection() {
+        Log.d(TAG, "stopHearingDetection");
+        sendCmd(RealmeProtocol.OP_HEARING_DETECTION, 0x04, new byte[]{ 0x00 });
+    }
+
+    public void commitHearingProfile(int uniqueId, java.util.List<RealmeProtocol.HearingEnhanceNode> nodes) {
+        Log.d(TAG, "commitHearingProfile: uniqueId=" + uniqueId + ", nodes=" + (nodes != null ? nodes.size() : 0));
+        int count = nodes != null ? nodes.size() : 0;
+        byte[] payload = new byte[2 + count * 3 + 4];
+        payload[0] = 0x01;
+        payload[1] = (byte) (count & 0xFF);
+        int idx = 2;
+        if (nodes != null) {
+            for (RealmeProtocol.HearingEnhanceNode node : nodes) {
+                payload[idx++] = (byte) node.ear;
+                payload[idx++] = (byte) node.freqBand;
+                payload[idx++] = (byte) node.dbValue;
+            }
+        }
+        payload[idx++] = (byte) ((uniqueId >> 24) & 0xFF);
+        payload[idx++] = (byte) ((uniqueId >> 16) & 0xFF);
+        payload[idx++] = (byte) ((uniqueId >> 8) & 0xFF);
+        payload[idx++] = (byte) (uniqueId & 0xFF);
+        sendCmd(RealmeProtocol.OP_HEARING_DETECTION, 0x04, payload);
+
+        // Turn on Golden Sound feature
+        setFeature(RealmeProtocol.FEAT_GOLDEN_SOUND, 1);
+    }
+
     @Override
     public void onHighVolumeUpdate(boolean enabled) {
         Log.d(TAG, "onHighVolumeUpdate: " + enabled);

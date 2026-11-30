@@ -2614,6 +2614,7 @@
 
                 <!-- 4. Golden Sound (Hearing Compensation) Item -->
                 <LinearLayout
+                    android:id="@+id/row_golden_sound"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -2643,14 +2644,28 @@
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
 
+                    <Button
+                        android:id="@+id/btn_calibrate_golden_sound"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:text="Calibrate"
+                        android:textAllCaps="false"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/primary"
+                        android:background="@drawable/pill_badge"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="0dp"
+                        android:layout_marginEnd="6dp" />
+
                     <Switch
-                            android:track="@drawable/switch_track"
-                            android:thumb="@drawable/switch_thumb"
-                            android:splitTrack="false"
+                        android:track="@drawable/switch_track"
+                        android:thumb="@drawable/switch_thumb"
+                        android:splitTrack="false"
                         android:id="@+id/sw_golden_sound"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp" />
+                        android:layout_marginStart="4dp" />
                 </LinearLayout>
 
                 <View
