@@ -25,6 +25,9 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -1092,6 +1095,51 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         setFeature(RealmeProtocol.FEAT_GOLDEN_SOUND, 1);
     }
 
+    public void resyncBuds() {
+        Log.d(TAG, "resyncBuds: flushing audio buffers and re-pushing states");
+        // 1. Audio clock & buffer flush via transient focus request
+        try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+                AudioFocusRequest focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attrs)
+                    .build();
+                am.requestAudioFocus(focusReq);
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    try {
+                        am.abandonAudioFocusRequest(focusReq);
+                    } catch (Exception ignored) {}
+                }, 150);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Audio focus flush error: " + e.getMessage());
+        }
+
+        // 2. Refresh Hardware battery & wear detection
+        sendCmd(RealmeProtocol.OP_BATTERY, 0x01, new byte[0]);
+        sendCmd(RealmeProtocol.OP_WEAR, 0x01, new byte[0]);
+
+        // 3. Re-push ANC Mode and Strength to force primary earbud to push settings to secondary
+        if (mState.ancMode != 0) {
+            setAncMode(mState.ancMode);
+        }
+        if (mState.ancMode == 8 && mState.ancLevel != 0) {
+            setAncLevel(mState.ancLevel);
+        }
+
+        // 4. Re-push EQ preset & Dynamic Bass
+        if (mState.eqPreset != 0) {
+            setEqPreset(mState.eqPreset);
+        }
+        if (mState.dynamicBass) {
+            setDynamicBass(true, mState.dynamicBassLevel);
+        }
+    }
+
     @Override
     public void onHighVolumeUpdate(boolean enabled) {
         Log.d(TAG, "onHighVolumeUpdate: " + enabled);
@@ -1118,12 +1166,29 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     @Override
     public void onWearStatusUpdate(int leftStatus, int rightStatus, int boxStatus) {
         boolean prevBothWorn = (isWorn(mState.wearLeft) && isWorn(mState.wearRight));
+        boolean prevSingleWorn = (isWorn(mState.wearLeft) ^ isWorn(mState.wearRight));
         boolean nowSingleWorn = (isWorn(leftStatus) ^ isWorn(rightStatus));
         boolean nowBothWorn = (isWorn(leftStatus) && isWorn(rightStatus));
 
         mState.wearLeft = leftStatus;
         mState.wearRight = rightStatus;
         mState.wearCase = boxStatus;
+
+        // Auto-sync hardware parameters to secondary bud when 2nd earbud is worn
+        if ((prevSingleWorn || !prevBothWorn) && nowBothWorn) {
+            Log.d(TAG, "Wear state transition to BOTH worn -> auto syncing ANC & EQ to 2nd bud");
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (mState.ancMode != 0) {
+                    setAncMode(mState.ancMode);
+                }
+                if (mState.eqPreset != 0) {
+                    setEqPreset(mState.eqPreset);
+                }
+                if (mState.dynamicBass) {
+                    setDynamicBass(true, mState.dynamicBassLevel);
+                }
+            }, 350);
+        }
 
         if (mState.smartWearAutoTrans) {
             if (prevBothWorn && nowSingleWorn) {

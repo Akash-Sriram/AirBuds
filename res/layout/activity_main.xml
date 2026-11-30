@@ -89,6 +89,20 @@
                     android:textSize="11sp"
                     android:paddingHorizontal="14dp"
                     android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btn_resync"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:text="⟳ Re-sync"
+                    android:textAllCaps="false"
+                    android:textColor="@color/primary"
+                    android:textStyle="bold"
+                    android:background="@drawable/pill_badge"
+                    android:textSize="11sp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="0dp"
+                    android:visibility="gone" />
             </LinearLayout>
 
 

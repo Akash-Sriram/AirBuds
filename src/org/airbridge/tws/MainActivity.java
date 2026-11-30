@@ -139,6 +139,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private View rowPromptVolume;
     private TextView tvPromptVolVal;
     private Button btnReconnect;
+    private Button btnResync;
 
     private TextView tvHeroCodec;
     private TextView tvLeftWearStatus;
@@ -555,6 +556,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         tvSuppressGoogleDesc = findViewById(R.id.tv_suppress_google_desc);
         updateNotificationListenerUi();
         btnReconnect = findViewById(R.id.btn_reconnect);
+        btnResync = findViewById(R.id.btn_resync);
         llFormMain = findViewById(R.id.ll_form_main);
         llFormSound = findViewById(R.id.ll_form_sound);
         llFormDevices = findViewById(R.id.ll_form_devices);
@@ -759,6 +761,13 @@ public class MainActivity extends Activity implements BudsState.Listener {
                 } else {
                     mService.reconnect();
                 }
+            }
+        });
+
+        if (btnResync != null) btnResync.setOnClickListener(v -> {
+            if (mService != null && mService.getState().connState == BudsState.ConnState.CONNECTED) {
+                mService.resyncBuds();
+                Toast.makeText(this, "Re-syncing audio & earbuds settings...", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -1114,6 +1123,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
             } else {
                 btnReconnect.setText("Reconnect");
             }
+        }
+
+        if (btnResync != null) {
+            btnResync.setVisibility(state.connState == BudsState.ConnState.CONNECTED ? View.VISIBLE : View.GONE);
         }
 
         // Battery Displays
