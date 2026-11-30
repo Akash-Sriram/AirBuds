@@ -100,9 +100,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private CheckBox cbCycleTrans;
     private CheckBox cbCycleOff;
 
+    private Spinner spLeftSingle;
     private Spinner spLeftDouble;
     private Spinner spLeftTriple;
     private Spinner spLeftHold;
+    private Spinner spRightSingle;
     private Spinner spRightDouble;
     private Spinner spRightTriple;
     private Spinner spRightHold;
@@ -527,9 +529,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
         llAncNoiseOptions = findViewById(R.id.ll_anc_noise_options);
         llAncTransOptions = findViewById(R.id.ll_anc_trans_options);
 
+        spLeftSingle = findViewById(R.id.sp_left_single);
         spLeftDouble = findViewById(R.id.sp_left_double);
         spLeftTriple = findViewById(R.id.sp_left_triple);
         spLeftHold = findViewById(R.id.sp_left_hold);
+        spRightSingle = findViewById(R.id.sp_right_single);
         spRightDouble = findViewById(R.id.sp_right_double);
         spRightTriple = findViewById(R.id.sp_right_triple);
         spRightHold = findViewById(R.id.sp_right_hold);
@@ -691,9 +695,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
         mGestureOptions.add(new GestureOption(17, "Game Mode"));
         mGestureOptions.add(new GestureOption(0, "None (Disabled)"));
 
+        if (spLeftSingle != null) spLeftSingle.setAdapter(createGestureAdapter());
         spLeftDouble.setAdapter(createGestureAdapter());
         spLeftTriple.setAdapter(createGestureAdapter());
         if (spLeftHold != null) spLeftHold.setAdapter(createGestureAdapter());
+        if (spRightSingle != null) spRightSingle.setAdapter(createGestureAdapter());
         spRightDouble.setAdapter(createGestureAdapter());
         spRightTriple.setAdapter(createGestureAdapter());
         if (spRightHold != null) spRightHold.setAdapter(createGestureAdapter());
@@ -729,6 +735,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
     }
 
     private void setupGestureSpinnerListeners() {
+        if (spLeftSingle != null) {
+            spLeftSingle.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
+                if (mService != null) mService.setGesture(1, 1, opt.id);
+            }));
+        }
         spLeftDouble.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
             if (mService != null) mService.setGesture(1, 2, opt.id);
         }));
@@ -738,6 +749,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (spLeftHold != null) {
             spLeftHold.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
                 if (mService != null) mService.setGesture(1, 4, opt.id);
+            }));
+        }
+        if (spRightSingle != null) {
+            spRightSingle.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
+                if (mService != null) mService.setGesture(2, 1, opt.id);
             }));
         }
         spRightDouble.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
@@ -1044,22 +1060,26 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
     private void applyTouchSettings() {
         if (mService == null) return;
+        GestureOption ls = spLeftSingle != null ? (GestureOption) spLeftSingle.getSelectedItem() : null;
         GestureOption ld = (GestureOption) spLeftDouble.getSelectedItem();
         GestureOption lt = (GestureOption) spLeftTriple.getSelectedItem();
         GestureOption lh = spLeftHold != null ? (GestureOption) spLeftHold.getSelectedItem() : null;
+        GestureOption rs = spRightSingle != null ? (GestureOption) spRightSingle.getSelectedItem() : null;
         GestureOption rd = (GestureOption) spRightDouble.getSelectedItem();
         GestureOption rt = (GestureOption) spRightTriple.getSelectedItem();
         GestureOption rh = spRightHold != null ? (GestureOption) spRightHold.getSelectedItem() : null;
 
+        int lsId = ls != null ? ls.id : 1;
         int ldId = ld != null ? ld.id : 1;
         int ltId = lt != null ? lt.id : 6;
         int lhId = lh != null ? lh.id : 8;
+        int rsId = rs != null ? rs.id : 1;
         int rdId = rd != null ? rd.id : 1;
         int rtId = rt != null ? rt.id : 6;
         int rhId = rh != null ? rh.id : 8;
 
         // Use atomic bulk write packet (0x0401) to update all slots in EEPROM at once
-        mService.setGesturesBulk(ldId, ltId, lhId, rdId, rtId, rhId);
+        mService.setGesturesBulk(lsId, ldId, ltId, lhId, rsId, rdId, rtId, rhId);
 
         Toast.makeText(this, "Touch controls saved to earbuds", Toast.LENGTH_SHORT).show();
     }
@@ -1346,9 +1366,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         // Gesture Controls State
         boolean gesturesEnabled = !state.isHelmetMode;
+        if (spLeftSingle != null) spLeftSingle.setEnabled(gesturesEnabled);
         if (spLeftDouble != null) spLeftDouble.setEnabled(gesturesEnabled);
         if (spLeftTriple != null) spLeftTriple.setEnabled(gesturesEnabled);
         if (spLeftHold != null) spLeftHold.setEnabled(gesturesEnabled);
+        if (spRightSingle != null) spRightSingle.setEnabled(gesturesEnabled);
         if (spRightDouble != null) spRightDouble.setEnabled(gesturesEnabled);
         if (spRightTriple != null) spRightTriple.setEnabled(gesturesEnabled);
         if (spRightHold != null) spRightHold.setEnabled(gesturesEnabled);
@@ -1367,9 +1389,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (state == null) return;
         mUpdatingSpinnersFromState = true;
         try {
+            setSpinnerSelection(spLeftSingle, state.gestureLeftSingle);
             setSpinnerSelection(spLeftDouble, state.gestureLeftDouble);
             setSpinnerSelection(spLeftTriple, state.gestureLeftTriple);
             setSpinnerSelection(spLeftHold, state.gestureLeftHold);
+            setSpinnerSelection(spRightSingle, state.gestureRightSingle);
             setSpinnerSelection(spRightDouble, state.gestureRightDouble);
             setSpinnerSelection(spRightTriple, state.gestureRightTriple);
             setSpinnerSelection(spRightHold, state.gestureRightHold);

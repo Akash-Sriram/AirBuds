@@ -84,10 +84,12 @@ public class BudsState {
     public boolean isLocalA2dpPlaying = false;
     public String pendingConnectingMac = null;
 
-    // Gestures configuration [dev (1=L/2=R)][act (2=Double, 3=Triple, 4=Hold)] -> function ID
+    // Gestures configuration [dev (1=L/2=R)][act (1=Single, 2=Double, 3=Triple, 4=Hold)] -> function ID
+    public int gestureLeftSingle = 0x01; // Play/Pause
     public int gestureLeftDouble = 0x01; // Play/Pause
     public int gestureLeftTriple = 0x06; // Next
     public int gestureLeftHold = 0x08;   // ANC Cycle
+    public int gestureRightSingle = 0x01;
     public int gestureRightDouble = 0x01;
     public int gestureRightTriple = 0x06;
     public int gestureRightHold = 0x08;
@@ -135,9 +137,11 @@ public class BudsState {
         this.isPreferredAuto = other.isPreferredAuto;
         this.isLocalA2dpPlaying = other.isLocalA2dpPlaying;
         this.pendingConnectingMac = other.pendingConnectingMac;
+        this.gestureLeftSingle = other.gestureLeftSingle;
         this.gestureLeftDouble = other.gestureLeftDouble;
         this.gestureLeftTriple = other.gestureLeftTriple;
         this.gestureLeftHold = other.gestureLeftHold;
+        this.gestureRightSingle = other.gestureRightSingle;
         this.gestureRightDouble = other.gestureRightDouble;
         this.gestureRightTriple = other.gestureRightTriple;
         this.gestureRightHold = other.gestureRightHold;

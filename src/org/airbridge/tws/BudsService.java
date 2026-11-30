@@ -165,12 +165,22 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mState.deviceAddress = lastMac;
 
         SharedPreferences gPrefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
-        mState.gestureLeftDouble = gPrefs.getInt("gesture_ld", 1);
-        mState.gestureLeftTriple = gPrefs.getInt("gesture_lt", 6);
-        mState.gestureLeftHold = gPrefs.getInt("gesture_lh", 8);
-        mState.gestureRightDouble = gPrefs.getInt("gesture_rd", 1);
-        mState.gestureRightTriple = gPrefs.getInt("gesture_rt", 6);
-        mState.gestureRightHold = gPrefs.getInt("gesture_rh", 8);
+        int gLs = gPrefs.getInt("gesture_ls", 1);
+        int gLd = gPrefs.getInt("gesture_ld", 1);
+        int gLt = gPrefs.getInt("gesture_lt", 6);
+        int gLh = gPrefs.getInt("gesture_lh", 8);
+        int gRs = gPrefs.getInt("gesture_rs", 1);
+        int gRd = gPrefs.getInt("gesture_rd", 1);
+        int gRt = gPrefs.getInt("gesture_rt", 6);
+        int gRh = gPrefs.getInt("gesture_rh", 8);
+        mState.gestureLeftSingle = (gLs != 0) ? gLs : 1;
+        mState.gestureLeftDouble = (gLd != 0) ? gLd : 1;
+        mState.gestureLeftTriple = (gLt != 0) ? gLt : 6;
+        mState.gestureLeftHold = (gLh != 0) ? gLh : 8;
+        mState.gestureRightSingle = (gRs != 0) ? gRs : 1;
+        mState.gestureRightDouble = (gRd != 0) ? gRd : 1;
+        mState.gestureRightTriple = (gRt != 0) ? gRt : 6;
+        mState.gestureRightHold = (gRh != 0) ? gRh : 8;
         mState.smartWearAutoTrans = gPrefs.getBoolean("smart_wear_trans", false);
         Set<String> manualOnly = gPrefs.getStringSet("manual_only_devices", null);
         if (manualOnly != null) {
@@ -600,11 +610,13 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     public void setGesture(int dev, int act, int fn) {
         SharedPreferences.Editor edit = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE).edit();
         if (dev == 1) {
-            if (act == 2) { mState.gestureLeftDouble = fn; edit.putInt("gesture_ld", fn); }
+            if (act == 1) { mState.gestureLeftSingle = fn; edit.putInt("gesture_ls", fn); }
+            else if (act == 2) { mState.gestureLeftDouble = fn; edit.putInt("gesture_ld", fn); }
             else if (act == 3) { mState.gestureLeftTriple = fn; edit.putInt("gesture_lt", fn); }
             else if (act == 4) { mState.gestureLeftHold = fn; edit.putInt("gesture_lh", fn); }
         } else if (dev == 2) {
-            if (act == 2) { mState.gestureRightDouble = fn; edit.putInt("gesture_rd", fn); }
+            if (act == 1) { mState.gestureRightSingle = fn; edit.putInt("gesture_rs", fn); }
+            else if (act == 2) { mState.gestureRightDouble = fn; edit.putInt("gesture_rd", fn); }
             else if (act == 3) { mState.gestureRightTriple = fn; edit.putInt("gesture_rt", fn); }
             else if (act == 4) { mState.gestureRightHold = fn; edit.putInt("gesture_rh", fn); }
         }
@@ -620,10 +632,12 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         notifyStateChanged();
     }
 
-    public void setGesturesBulk(int ld, int lt, int lh, int rd, int rt, int rh) {
+    public void setGesturesBulk(int ls, int ld, int lt, int lh, int rs, int rd, int rt, int rh) {
+        mState.gestureLeftSingle = ls;
         mState.gestureLeftDouble = ld;
         mState.gestureLeftTriple = lt;
         mState.gestureLeftHold = lh;
+        mState.gestureRightSingle = rs;
         mState.gestureRightDouble = rd;
         mState.gestureRightTriple = rt;
         mState.gestureRightHold = rh;
@@ -631,9 +645,11 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         if (!mState.isHelmetMode) {
             getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
                 .edit()
+                .putInt("gesture_ls", ls)
                 .putInt("gesture_ld", ld)
                 .putInt("gesture_lt", lt)
                 .putInt("gesture_lh", lh)
+                .putInt("gesture_rs", rs)
                 .putInt("gesture_rd", rd)
                 .putInt("gesture_rt", rt)
                 .putInt("gesture_rh", rh)
@@ -641,10 +657,12 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         }
 
         byte[] payload = new byte[]{
-            0x06, // Count: 6 slots
+            0x08, // Count: 8 slots
+            0x01, 0x01, 0x01, (byte) ls, // Left Single
             0x01, 0x01, 0x02, (byte) ld, // Left Double
             0x01, 0x01, 0x03, (byte) lt, // Left Triple
             0x01, 0x01, 0x04, (byte) lh, // Left Hold
+            0x02, 0x01, 0x01, (byte) rs, // Right Single
             0x02, 0x01, 0x02, (byte) rd, // Right Double
             0x02, 0x01, 0x03, (byte) rt, // Right Triple
             0x02, 0x01, 0x04, (byte) rh  // Right Hold
@@ -653,35 +671,55 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         notifyStateChanged();
     }
 
+    public void setGesturesBulk(int ld, int lt, int lh, int rd, int rt, int rh) {
+        setGesturesBulk(mState.gestureLeftSingle, ld, lt, lh, mState.gestureRightSingle, rd, rt, rh);
+    }
+
     public void setHelmetMode(boolean enabled) {
         SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
         if (enabled) {
-            prefs.edit()
-                .putInt("pre_helmet_ld", mState.gestureLeftDouble)
-                .putInt("pre_helmet_lt", mState.gestureLeftTriple)
-                .putInt("pre_helmet_lh", mState.gestureLeftHold)
-                .putInt("pre_helmet_rd", mState.gestureRightDouble)
-                .putInt("pre_helmet_rt", mState.gestureRightTriple)
-                .putInt("pre_helmet_rh", mState.gestureRightHold)
-                .putBoolean("pre_helmet_inear", mState.inEarDetection)
-                .apply();
+            // Save current non-zero gestures into pre_helmet_*
+            SharedPreferences.Editor edit = prefs.edit();
+            if (mState.gestureLeftSingle != 0) edit.putInt("pre_helmet_ls", mState.gestureLeftSingle);
+            if (mState.gestureLeftDouble != 0) edit.putInt("pre_helmet_ld", mState.gestureLeftDouble);
+            if (mState.gestureLeftTriple != 0) edit.putInt("pre_helmet_lt", mState.gestureLeftTriple);
+            if (mState.gestureLeftHold != 0) edit.putInt("pre_helmet_lh", mState.gestureLeftHold);
+            if (mState.gestureRightSingle != 0) edit.putInt("pre_helmet_rs", mState.gestureRightSingle);
+            if (mState.gestureRightDouble != 0) edit.putInt("pre_helmet_rd", mState.gestureRightDouble);
+            if (mState.gestureRightTriple != 0) edit.putInt("pre_helmet_rt", mState.gestureRightTriple);
+            if (mState.gestureRightHold != 0) edit.putInt("pre_helmet_rh", mState.gestureRightHold);
+            edit.putBoolean("pre_helmet_inear", mState.inEarDetection);
+            edit.apply();
 
             mState.isHelmetMode = true;
             // Lock all touch controls to None (0x00)
-            setGesturesBulk(0, 0, 0, 0, 0, 0);
+            setGesturesBulk(0, 0, 0, 0, 0, 0, 0, 0);
             // Disable In-Ear Detection to prevent wear bouncing under helmet
             setFeature(RealmeProtocol.FEAT_IN_EAR, 0);
         } else {
             mState.isHelmetMode = false;
-            int ld = prefs.getInt("pre_helmet_ld", 1);
-            int lt = prefs.getInt("pre_helmet_lt", 6);
-            int lh = prefs.getInt("pre_helmet_lh", 8);
-            int rd = prefs.getInt("pre_helmet_rd", 1);
-            int rt = prefs.getInt("pre_helmet_rt", 6);
-            int rh = prefs.getInt("pre_helmet_rh", 8);
+            // Restore from pre_helmet_* with fallback to saved preferences
+            int ls = prefs.getInt("pre_helmet_ls", prefs.getInt("gesture_ls", 1));
+            int ld = prefs.getInt("pre_helmet_ld", prefs.getInt("gesture_ld", 1));
+            int lt = prefs.getInt("pre_helmet_lt", prefs.getInt("gesture_lt", 6));
+            int lh = prefs.getInt("pre_helmet_lh", prefs.getInt("gesture_lh", 8));
+            int rs = prefs.getInt("pre_helmet_rs", prefs.getInt("gesture_rs", 1));
+            int rd = prefs.getInt("pre_helmet_rd", prefs.getInt("gesture_rd", 1));
+            int rt = prefs.getInt("pre_helmet_rt", prefs.getInt("gesture_rt", 6));
+            int rh = prefs.getInt("pre_helmet_rh", prefs.getInt("gesture_rh", 8));
             boolean inEar = prefs.getBoolean("pre_helmet_inear", true);
 
-            setGesturesBulk(ld, lt, lh, rd, rt, rh);
+            // Auto-repair any zeros that might have been corrupted previously
+            if (ls == 0) ls = 1;
+            if (ld == 0) ld = 1;
+            if (lt == 0) lt = 6;
+            if (lh == 0) lh = 8;
+            if (rs == 0) rs = 1;
+            if (rd == 0) rd = 1;
+            if (rt == 0) rt = 6;
+            if (rh == 0) rh = 8;
+
+            setGesturesBulk(ls, ld, lt, lh, rs, rd, rt, rh);
             setFeature(RealmeProtocol.FEAT_IN_EAR, inEar ? 1 : 0);
         }
         notifyStateChanged();
@@ -1400,13 +1438,19 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onKeyFunctionUpdate(int dev, int act, int fn) {
+        if (mState.isHelmetMode) {
+            // Under Helmet Mode, earbuds reporting 0 is expected; do NOT overwrite user preferences
+            return;
+        }
         SharedPreferences.Editor edit = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE).edit();
         if (dev == 1) { // Left
-            if (act == 2) { mState.gestureLeftDouble = fn; edit.putInt("gesture_ld", fn); }
+            if (act == 1) { mState.gestureLeftSingle = fn; edit.putInt("gesture_ls", fn); }
+            else if (act == 2) { mState.gestureLeftDouble = fn; edit.putInt("gesture_ld", fn); }
             else if (act == 3) { mState.gestureLeftTriple = fn; edit.putInt("gesture_lt", fn); }
             else if (act == 4) { mState.gestureLeftHold = fn; edit.putInt("gesture_lh", fn); }
         } else if (dev == 2) { // Right
-            if (act == 2) { mState.gestureRightDouble = fn; edit.putInt("gesture_rd", fn); }
+            if (act == 1) { mState.gestureRightSingle = fn; edit.putInt("gesture_rs", fn); }
+            else if (act == 2) { mState.gestureRightDouble = fn; edit.putInt("gesture_rd", fn); }
             else if (act == 3) { mState.gestureRightTriple = fn; edit.putInt("gesture_rt", fn); }
             else if (act == 4) { mState.gestureRightHold = fn; edit.putInt("gesture_rh", fn); }
         }
