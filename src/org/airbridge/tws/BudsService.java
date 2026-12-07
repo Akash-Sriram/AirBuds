@@ -93,6 +93,12 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     private final Runnable mThrottledNotifRunnable = this::performUpdateNotification;
     private boolean mShowNotification = true;
     private int mSavedAncBeforeSingleWear = -1;
+    private static final long CASELESS_OFF_DELAY_MS = 3000L;
+    private boolean mCaselessEnterPending = false;
+    private final Runnable mCaselessEnterRunnable = () -> {
+        mCaselessEnterPending = false;
+        enterCaselessStandby();
+    };
 
     private final Set<String> mManualOnlyMacs = new HashSet<>();
     private String mManualConnectBypassMac = null;
@@ -182,6 +188,8 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mState.gestureRightTriple = (gRt != 0) ? gRt : 6;
         mState.gestureRightHold = (gRh != 0) ? gRh : 8;
         mState.smartWearAutoTrans = gPrefs.getBoolean("smart_wear_trans", false);
+        mState.caselessOffMode = gPrefs.getBoolean("caseless_off_mode", false);
+        mState.inCaselessStandby = gPrefs.getBoolean("in_caseless_standby", false);
         Set<String> manualOnly = gPrefs.getStringSet("manual_only_devices", null);
         if (manualOnly != null) {
             mManualOnlyMacs.addAll(manualOnly);
@@ -428,6 +436,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     }
 
     private void onDisconnected() {
+        cancelPendingCaselessEnter();
         stopDeviceQueryLoop();
         disconnectInternal();
         mState.connState = BudsState.ConnState.DISCONNECTED;
@@ -642,7 +651,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mState.gestureRightTriple = rt;
         mState.gestureRightHold = rh;
 
-        if (!mState.isHelmetMode) {
+        if (!mState.isHelmetMode && !mState.inCaselessStandby) {
             getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
                 .edit()
                 .putInt("gesture_ls", ls)
@@ -675,21 +684,54 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         setGesturesBulk(mState.gestureLeftSingle, ld, lt, lh, mState.gestureRightSingle, rd, rt, rh);
     }
 
+    private void saveGesturesToPrefs(SharedPreferences prefs, String prefix) {
+        SharedPreferences.Editor edit = prefs.edit();
+        int ls = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_ls", 1) : mState.gestureLeftSingle;
+        int ld = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_ld", 1) : mState.gestureLeftDouble;
+        int lt = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_lt", 6) : mState.gestureLeftTriple;
+        int lh = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_lh", 8) : mState.gestureLeftHold;
+        int rs = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_rs", 1) : mState.gestureRightSingle;
+        int rd = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_rd", 1) : mState.gestureRightDouble;
+        int rt = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_rt", 6) : mState.gestureRightTriple;
+        int rh = (mState.inCaselessStandby || mState.isHelmetMode) ? prefs.getInt("gesture_rh", 8) : mState.gestureRightHold;
+        if (ls != 0) edit.putInt(prefix + "ls", ls);
+        if (ld != 0) edit.putInt(prefix + "ld", ld);
+        if (lt != 0) edit.putInt(prefix + "lt", lt);
+        if (lh != 0) edit.putInt(prefix + "lh", lh);
+        if (rs != 0) edit.putInt(prefix + "rs", rs);
+        if (rd != 0) edit.putInt(prefix + "rd", rd);
+        if (rt != 0) edit.putInt(prefix + "rt", rt);
+        if (rh != 0) edit.putInt(prefix + "rh", rh);
+        edit.apply();
+    }
+
+    private void restoreGesturesFromPrefs(SharedPreferences prefs, String prefix) {
+        int ls = prefs.getInt(prefix + "ls", prefs.getInt("gesture_ls", 1));
+        int ld = prefs.getInt(prefix + "ld", prefs.getInt("gesture_ld", 1));
+        int lt = prefs.getInt(prefix + "lt", prefs.getInt("gesture_lt", 6));
+        int lh = prefs.getInt(prefix + "lh", prefs.getInt("gesture_lh", 8));
+        int rs = prefs.getInt(prefix + "rs", prefs.getInt("gesture_rs", 1));
+        int rd = prefs.getInt(prefix + "rd", prefs.getInt("gesture_rd", 1));
+        int rt = prefs.getInt(prefix + "rt", prefs.getInt("gesture_rt", 6));
+        int rh = prefs.getInt(prefix + "rh", prefs.getInt("gesture_rh", 8));
+
+        if (ls == 0) ls = 1;
+        if (ld == 0) ld = 1;
+        if (lt == 0) lt = 6;
+        if (lh == 0) lh = 8;
+        if (rs == 0) rs = 1;
+        if (rd == 0) rd = 1;
+        if (rt == 0) rt = 6;
+        if (rh == 0) rh = 8;
+
+        setGesturesBulk(ls, ld, lt, lh, rs, rd, rt, rh);
+    }
+
     public void setHelmetMode(boolean enabled) {
         SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
         if (enabled) {
-            // Save current non-zero gestures into pre_helmet_*
-            SharedPreferences.Editor edit = prefs.edit();
-            if (mState.gestureLeftSingle != 0) edit.putInt("pre_helmet_ls", mState.gestureLeftSingle);
-            if (mState.gestureLeftDouble != 0) edit.putInt("pre_helmet_ld", mState.gestureLeftDouble);
-            if (mState.gestureLeftTriple != 0) edit.putInt("pre_helmet_lt", mState.gestureLeftTriple);
-            if (mState.gestureLeftHold != 0) edit.putInt("pre_helmet_lh", mState.gestureLeftHold);
-            if (mState.gestureRightSingle != 0) edit.putInt("pre_helmet_rs", mState.gestureRightSingle);
-            if (mState.gestureRightDouble != 0) edit.putInt("pre_helmet_rd", mState.gestureRightDouble);
-            if (mState.gestureRightTriple != 0) edit.putInt("pre_helmet_rt", mState.gestureRightTriple);
-            if (mState.gestureRightHold != 0) edit.putInt("pre_helmet_rh", mState.gestureRightHold);
-            edit.putBoolean("pre_helmet_inear", mState.inEarDetection);
-            edit.apply();
+            saveGesturesToPrefs(prefs, "pre_helmet_");
+            prefs.edit().putBoolean("pre_helmet_inear", mState.inEarDetection).apply();
 
             mState.isHelmetMode = true;
             // Lock all touch controls to None (0x00)
@@ -698,28 +740,8 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
             setFeature(RealmeProtocol.FEAT_IN_EAR, 0);
         } else {
             mState.isHelmetMode = false;
-            // Restore from pre_helmet_* with fallback to saved preferences
-            int ls = prefs.getInt("pre_helmet_ls", prefs.getInt("gesture_ls", 1));
-            int ld = prefs.getInt("pre_helmet_ld", prefs.getInt("gesture_ld", 1));
-            int lt = prefs.getInt("pre_helmet_lt", prefs.getInt("gesture_lt", 6));
-            int lh = prefs.getInt("pre_helmet_lh", prefs.getInt("gesture_lh", 8));
-            int rs = prefs.getInt("pre_helmet_rs", prefs.getInt("gesture_rs", 1));
-            int rd = prefs.getInt("pre_helmet_rd", prefs.getInt("gesture_rd", 1));
-            int rt = prefs.getInt("pre_helmet_rt", prefs.getInt("gesture_rt", 6));
-            int rh = prefs.getInt("pre_helmet_rh", prefs.getInt("gesture_rh", 8));
+            restoreGesturesFromPrefs(prefs, "pre_helmet_");
             boolean inEar = prefs.getBoolean("pre_helmet_inear", true);
-
-            // Auto-repair any zeros that might have been corrupted previously
-            if (ls == 0) ls = 1;
-            if (ld == 0) ld = 1;
-            if (lt == 0) lt = 6;
-            if (lh == 0) lh = 8;
-            if (rs == 0) rs = 1;
-            if (rd == 0) rd = 1;
-            if (rt == 0) rt = 6;
-            if (rh == 0) rh = 8;
-
-            setGesturesBulk(ls, ld, lt, lh, rs, rd, rt, rh);
             setFeature(RealmeProtocol.FEAT_IN_EAR, inEar ? 1 : 0);
         }
         notifyStateChanged();
@@ -1050,6 +1072,12 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mState.chargingLeft = (leftState == 1);
         mState.chargingRight = (rightState == 1);
         mState.chargingCase = (boxState == 1);
+        if (mState.chargingLeft || mState.chargingRight) {
+            cancelPendingCaselessEnter();
+            if (mState.inCaselessStandby) {
+                exitCaselessStandby(false);
+            }
+        }
         checkBatteryHealth();
         notifyStateChanged();
     }
@@ -1189,6 +1217,11 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     public void onAutoPowerOffUpdate(int minutes) {
         Log.d(TAG, "onAutoPowerOffUpdate: " + minutes + " min");
         mState.autoPowerOffMinutes = minutes;
+        if (mState.caselessOffMode && minutes != 0 && mRunning) {
+            Log.d(TAG, "Caseless Off Mode active: enforcing Auto Power-Off = Never (0)");
+            setAutoPowerOffMinutes(0);
+            return;
+        }
         notifyStateChanged();
     }
 
@@ -1201,16 +1234,132 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         notifyStateChanged();
     }
 
+    private boolean isDockedInCase(int boxStatus) {
+        return mState.chargingLeft || mState.chargingRight || boxStatus == 4;
+    }
+
+    private void cancelPendingCaselessEnter() {
+        mCaselessEnterPending = false;
+        mMainHandler.removeCallbacks(mCaselessEnterRunnable);
+    }
+
+    private void scheduleCaselessEnter() {
+        if (mCaselessEnterPending) return;
+        mCaselessEnterPending = true;
+        mMainHandler.postDelayed(mCaselessEnterRunnable, CASELESS_OFF_DELAY_MS);
+    }
+
+    public void setCaselessOffMode(boolean enabled) {
+        mState.caselessOffMode = enabled;
+        getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("caseless_off_mode", enabled)
+            .apply();
+
+        if (enabled) {
+            if (mRunning && !mState.isHelmetMode && !mState.inEarDetection) {
+                setFeature(RealmeProtocol.FEAT_IN_EAR, 1);
+            }
+            if (mRunning && mState.autoPowerOffMinutes != 0) {
+                setAutoPowerOffMinutes(0);
+            }
+            boolean hasWearData = (mState.wearLeft >= 0 || mState.wearRight >= 0);
+            if (mRunning && hasWearData && !isWorn(mState.wearLeft) && !isWorn(mState.wearRight) && !isDockedInCase(mState.wearCase)) {
+                scheduleCaselessEnter();
+            }
+        } else {
+            cancelPendingCaselessEnter();
+            exitCaselessStandby(true);
+        }
+        notifyStateChanged();
+    }
+
+    private void enterCaselessStandby() {
+        if (!mState.caselessOffMode || mState.inCaselessStandby || !mRunning) return;
+        if (mState.wearLeft < 0 && mState.wearRight < 0) return;
+        if (isWorn(mState.wearLeft) || isWorn(mState.wearRight) || isDockedInCase(mState.wearCase)) return;
+
+        SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        int ancToSave = (mSavedAncBeforeSingleWear != -1) ? mSavedAncBeforeSingleWear : mState.ancMode;
+        mSavedAncBeforeSingleWear = -1;
+
+        boolean lockGestures = !mState.isHelmetMode;
+        if (lockGestures) {
+            saveGesturesToPrefs(prefs, "pre_caseless_");
+        }
+        prefs.edit()
+            .putInt("pre_caseless_anc", ancToSave)
+            .putBoolean("pre_caseless_gestures_locked", lockGestures)
+            .putBoolean("in_caseless_standby", true)
+            .apply();
+
+        mState.inCaselessStandby = true;
+        Log.d(TAG, "Caseless Off Mode: both buds out of ears -> switching ANC Off & locking gestures (saved ANC=" + ancToSave + ")");
+
+        if (mState.ancMode != 1) {
+            setAncMode(1);
+        }
+        if (lockGestures) {
+            setGesturesBulk(0, 0, 0, 0, 0, 0, 0, 0);
+        }
+        notifyStateChanged();
+    }
+
+    private void exitCaselessStandby(boolean restoreAnc) {
+        cancelPendingCaselessEnter();
+        if (!mState.inCaselessStandby) return;
+
+        SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        int savedAnc = prefs.getInt("pre_caseless_anc", -1);
+        boolean gesturesLocked = prefs.getBoolean("pre_caseless_gestures_locked", false);
+
+        prefs.edit()
+            .putBoolean("in_caseless_standby", false)
+            .remove("pre_caseless_anc")
+            .remove("pre_caseless_gestures_locked")
+            .apply();
+        mState.inCaselessStandby = false;
+
+        Log.d(TAG, "Caseless Off Mode: exiting standby (restoreAnc=" + restoreAnc + ", savedAnc=" + savedAnc + ", gesturesLocked=" + gesturesLocked + ")");
+        if (mRunning) {
+            if (restoreAnc && savedAnc > 0 && mState.ancMode != savedAnc) {
+                setAncMode(savedAnc);
+            }
+            if (gesturesLocked && !mState.isHelmetMode) {
+                restoreGesturesFromPrefs(prefs, "pre_caseless_");
+            }
+        }
+        notifyStateChanged();
+    }
+
     @Override
     public void onWearStatusUpdate(int leftStatus, int rightStatus, int boxStatus) {
         boolean prevBothWorn = (isWorn(mState.wearLeft) && isWorn(mState.wearRight));
         boolean prevSingleWorn = (isWorn(mState.wearLeft) ^ isWorn(mState.wearRight));
         boolean nowSingleWorn = (isWorn(leftStatus) ^ isWorn(rightStatus));
         boolean nowBothWorn = (isWorn(leftStatus) && isWorn(rightStatus));
+        boolean nowAnyWorn = (isWorn(leftStatus) || isWorn(rightStatus));
+        boolean hasWearData = (leftStatus >= 0 || rightStatus >= 0);
 
         mState.wearLeft = leftStatus;
         mState.wearRight = rightStatus;
         mState.wearCase = boxStatus;
+
+        if (mState.caselessOffMode) {
+            if (isDockedInCase(boxStatus)) {
+                cancelPendingCaselessEnter();
+                if (mState.inCaselessStandby) {
+                    exitCaselessStandby(false);
+                }
+            } else if (nowAnyWorn) {
+                cancelPendingCaselessEnter();
+                if (mState.inCaselessStandby) {
+                    exitCaselessStandby(true);
+                }
+            } else if (hasWearData && !mState.inCaselessStandby) {
+                scheduleCaselessEnter();
+            }
+        }
 
         // Auto-sync hardware parameters to secondary bud when 2nd earbud is worn
         if ((prevSingleWorn || !prevBothWorn) && nowBothWorn) {
@@ -1228,7 +1377,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
             }, 350);
         }
 
-        if (mState.smartWearAutoTrans) {
+        if (mState.smartWearAutoTrans && !mState.inCaselessStandby) {
             if (prevBothWorn && nowSingleWorn) {
                 // One earbud taken out: switch remaining earbud to Transparency
                 if (mSavedAncBeforeSingleWear == -1) {
@@ -1438,8 +1587,8 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onKeyFunctionUpdate(int dev, int act, int fn) {
-        if (mState.isHelmetMode) {
-            // Under Helmet Mode, earbuds reporting 0 is expected; do NOT overwrite user preferences
+        if (mState.isHelmetMode || mState.inCaselessStandby) {
+            // Under Helmet Mode or Caseless Standby, earbuds reporting 0 is expected; do NOT overwrite user preferences
             return;
         }
         SharedPreferences.Editor edit = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE).edit();
@@ -1763,6 +1912,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     public void onDestroy() {
         super.onDestroy();
         stopDeviceQueryLoop();
+        cancelPendingCaselessEnter();
         mMainHandler.removeCallbacks(mThrottledNotifRunnable);
         if (mIsForeground) {
             try {

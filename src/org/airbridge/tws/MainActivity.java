@@ -112,6 +112,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private boolean mUpdatingSpinnersFromState = false;
     private boolean mGesturesInitialized = false;
     private boolean mLastHelmetMode = false;
+    private boolean mLastCaselessStandby = false;
     private int mLastRenderedGestureVersion = -1;
 
     private Switch swHelmetMode;
@@ -138,6 +139,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private Switch swSuppressGoogle;
     private TextView tvSuppressGoogleDesc;
     private Switch swSmartWearTrans;
+    private Switch swCaselessOffMode;
     private View rowPromptVolume;
     private TextView tvPromptVolVal;
     private Button btnReconnect;
@@ -546,6 +548,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         swGameMode = findViewById(R.id.sw_game_mode);
         swInEar = findViewById(R.id.sw_in_ear);
         swSmartWearTrans = findViewById(R.id.sw_smart_wear_trans);
+        swCaselessOffMode = findViewById(R.id.sw_caseless_off_mode);
         rowPromptVolume = findViewById(R.id.row_prompt_volume);
         tvPromptVolVal = findViewById(R.id.tv_prompt_vol_val);
         rowAutoPowerOff = findViewById(R.id.row_auto_power_off);
@@ -922,6 +925,16 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (swSmartWearTrans != null) swSmartWearTrans.setOnCheckedChangeListener((btn, checked) -> {
             if (btn.isPressed() && mService != null) mService.setSmartWearAutoTrans(checked);
         });
+        if (swCaselessOffMode != null) swCaselessOffMode.setOnCheckedChangeListener((btn, checked) -> {
+            if (btn.isPressed() && mService != null) {
+                mService.setCaselessOffMode(checked);
+                if (checked) {
+                    Toast.makeText(this, "Caseless Off Mode ON (Auto Power-Off kept at Never)", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Caseless Off Mode disabled", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
         if (rowPromptVolume != null) rowPromptVolume.setOnClickListener(v -> showPromptVolumeDialog());
         if (rowAutoPowerOff != null) rowAutoPowerOff.setOnClickListener(v -> showAutoPowerOffDialog());
         if (btnFactoryReset != null) btnFactoryReset.setOnClickListener(v -> showFactoryResetDialog());
@@ -1121,16 +1134,21 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         // Status Badge
         if (tvStatus != null) {
-            tvStatus.setText(state.statusText);
-            int color;
-            if (state.connState == BudsState.ConnState.CONNECTED) {
-                color = getColor(R.color.success);
-            } else if (state.connState == BudsState.ConnState.CONNECTING) {
-                color = getColor(R.color.primary);
+            if (state.connState == BudsState.ConnState.CONNECTED && state.inCaselessStandby) {
+                tvStatus.setText("● Pocket Off Mode");
+                tvStatus.setTextColor(getColor(R.color.warning));
             } else {
-                color = getColor(R.color.offline);
+                tvStatus.setText(state.statusText);
+                int color;
+                if (state.connState == BudsState.ConnState.CONNECTED) {
+                    color = getColor(R.color.success);
+                } else if (state.connState == BudsState.ConnState.CONNECTING) {
+                    color = getColor(R.color.primary);
+                } else {
+                    color = getColor(R.color.offline);
+                }
+                tvStatus.setTextColor(color);
             }
-            tvStatus.setTextColor(color);
         }
 
         if (btnReconnect != null) {
@@ -1256,6 +1274,9 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (swSmartWearTrans != null && !swSmartWearTrans.isPressed()) {
             swSmartWearTrans.setChecked(state.smartWearAutoTrans);
         }
+        if (swCaselessOffMode != null && !swCaselessOffMode.isPressed()) {
+            swCaselessOffMode.setChecked(state.caselessOffMode);
+        }
         updatePromptVolText(state.promptVolume);
         updateAutoPowerOffText(state.autoPowerOffMinutes);
 
@@ -1279,6 +1300,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
             if (state.isHelmetMode) activeCount++;
             if (state.inEarDetection) activeCount++;
             if (state.smartWearAutoTrans) activeCount++;
+            if (state.caselessOffMode) activeCount++;
             if (state.gameMode) activeCount++;
             if (state.autoAnswer) activeCount++;
             tvHeaderSmartSummary.setText(activeCount + " active");
@@ -1365,7 +1387,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         }
 
         // Gesture Controls State
-        boolean gesturesEnabled = !state.isHelmetMode;
+        boolean gesturesEnabled = !state.isHelmetMode && !state.inCaselessStandby;
         if (spLeftSingle != null) spLeftSingle.setEnabled(gesturesEnabled);
         if (spLeftDouble != null) spLeftDouble.setEnabled(gesturesEnabled);
         if (spLeftTriple != null) spLeftTriple.setEnabled(gesturesEnabled);
@@ -1376,10 +1398,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (spRightHold != null) spRightHold.setEnabled(gesturesEnabled);
         if (btnApplyTouch != null) btnApplyTouch.setEnabled(gesturesEnabled);
 
-        // Gesture Spinners: sync initially, when helmet mode changes, or when hardware table updates
-        if (!mGesturesInitialized || state.isHelmetMode != mLastHelmetMode || state.gestureVersion != mLastRenderedGestureVersion) {
+        // Gesture Spinners: sync initially, when lock mode changes, or when hardware table updates
+        if (!mGesturesInitialized || state.isHelmetMode != mLastHelmetMode || state.inCaselessStandby != mLastCaselessStandby || state.gestureVersion != mLastRenderedGestureVersion) {
             mGesturesInitialized = true;
             mLastHelmetMode = state.isHelmetMode;
+            mLastCaselessStandby = state.inCaselessStandby;
             mLastRenderedGestureVersion = state.gestureVersion;
             updateGestureSpinnersFromState(state);
         }

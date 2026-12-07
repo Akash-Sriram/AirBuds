@@ -53,6 +53,8 @@ public class BudsState {
     public int fitTestRight = -1; // -1 = unperformed, 0 = good seal, 1 = poor seal
     public int promptVolume = -1; // 0 = Mute, 1 = Low, 2 = Medium, 3 = High
     public boolean smartWearAutoTrans = false; // Auto switch to Transparency when 1 earbud is removed
+    public boolean caselessOffMode = false; // Auto ANC Off + Touch Lock when both buds leave ears
+    public boolean inCaselessStandby = false; // Currently parked in out-of-ear Off Mode
     public int personalAncStatus = -1; // -1 = idle, 0 = testing, 1 = success, 2 = failed
     public String batteryHealthStatus = null; // null if healthy, or warning string
     public boolean highVolumeBoost = false;
@@ -150,6 +152,8 @@ public class BudsState {
         this.fitTestRight = other.fitTestRight;
         this.promptVolume = other.promptVolume;
         this.smartWearAutoTrans = other.smartWearAutoTrans;
+        this.caselessOffMode = other.caselessOffMode;
+        this.inCaselessStandby = other.inCaselessStandby;
         this.personalAncStatus = other.personalAncStatus;
         this.batteryHealthStatus = other.batteryHealthStatus;
         this.highVolumeBoost = other.highVolumeBoost;
