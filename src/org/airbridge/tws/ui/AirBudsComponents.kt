@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -53,9 +56,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -103,12 +111,34 @@ fun OneUiCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = OneUiShapes.Card,
         color = palette.cardBg,
         border = BorderStroke(1.dp, palette.cardBorder),
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
     }
+}
+
+@Composable
+fun OneUiTileRow(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 8.dp,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+enum class TileVariant {
+    TOGGLE,
+    ACTION,
+    DESTRUCTIVE,
 }
 
 @Composable
@@ -123,37 +153,57 @@ fun OneUiGridTile(
     activeTint: Color? = null,
     minHeight: Dp = 80.dp,
     horizontalLayout: Boolean = false,
+    variant: TileVariant = TileVariant.TOGGLE,
+    tag: String = title,
 ) {
     val palette = LocalAirBudsPalette.current
-    val targetTint = activeTint ?: palette.primary
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) palette.primaryLight else palette.cardInner,
-        animationSpec = tween(180),
-        label = "tileBg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) targetTint else palette.cardBorder,
-        animationSpec = tween(180),
-        label = "tileBorder",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (selected) targetTint else palette.textDim,
-        animationSpec = tween(180),
-        label = "tileIcon",
-    )
-    val textColor by animateColorAsState(
-        targetValue = if (selected) targetTint else palette.textMain,
-        animationSpec = tween(180),
-        label = "tileText",
-    )
+    val targetTint = when (variant) {
+        TileVariant.DESTRUCTIVE -> palette.destructive
+        TileVariant.ACTION -> activeTint ?: palette.primary
+        TileVariant.TOGGLE -> activeTint ?: palette.primary
+    }
+    val targetBg = when (variant) {
+        TileVariant.DESTRUCTIVE -> palette.cardInner
+        TileVariant.ACTION -> if (selected) palette.primaryLight else palette.cardInner
+        TileVariant.TOGGLE -> if (selected) palette.primaryLight else palette.cardInner
+    }
+    val targetBorder = when (variant) {
+        TileVariant.DESTRUCTIVE -> palette.cardBorder
+        TileVariant.ACTION -> if (selected) targetTint else palette.cardBorder
+        TileVariant.TOGGLE -> if (selected) targetTint else palette.cardBorder
+    }
+    val targetIcon = when (variant) {
+        TileVariant.DESTRUCTIVE -> palette.destructive
+        TileVariant.ACTION -> targetTint
+        TileVariant.TOGGLE -> if (selected) targetTint else palette.textDim
+    }
+    val targetTitle = when (variant) {
+        TileVariant.DESTRUCTIVE -> palette.destructive
+        TileVariant.ACTION -> if (selected) targetTint else palette.textMain
+        TileVariant.TOGGLE -> if (selected) targetTint else palette.textMain
+    }
 
-    val shape = RoundedCornerShape(14.dp)
+    val bgColor by animateColorAsState(targetBg, tween(180), label = "tileBg")
+    val borderColor by animateColorAsState(targetBorder, tween(180), label = "tileBorder")
+    val iconColor by animateColorAsState(targetIcon, tween(180), label = "tileIcon")
+    val textColor by animateColorAsState(targetTitle, tween(180), label = "tileText")
+
+    val shape = OneUiShapes.Tile
+    val isActiveVisual = variant == TileVariant.TOGGLE && selected
     Box(
         modifier = modifier
+            .fillMaxHeight()
             .defaultMinSize(minHeight = minHeight)
             .clip(shape)
             .background(bgColor, shape)
-            .border(if (selected) 1.5.dp else 1.dp, borderColor, shape)
+            .border(if (isActiveVisual || (variant == TileVariant.ACTION && selected)) 1.5.dp else 1.dp, borderColor, shape)
+            .semantics {
+                if (variant == TileVariant.TOGGLE) {
+                    this.selected = selected
+                    this.stateDescription = if (selected) "On" else "Off"
+                }
+            }
+            .testTag(tag)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = if (horizontalLayout) 12.dp else 6.dp, vertical = 10.dp),
         contentAlignment = if (horizontalLayout) Alignment.CenterStart else Alignment.Center,
@@ -192,7 +242,10 @@ fun OneUiGridTile(
                 }
             }
         } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
@@ -205,6 +258,7 @@ fun OneUiGridTile(
                     color = textColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -214,6 +268,7 @@ fun OneUiGridTile(
                         color = subtitleAccent ?: if (selected) targetTint else palette.textDim,
                         fontSize = 10.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp),
@@ -380,6 +435,11 @@ fun AirBudsBottomNav(
                         .weight(1f)
                         .defaultMinSize(minHeight = 52.dp)
                         .clip(RoundedCornerShape(16.dp))
+                        .semantics {
+                            this.selected = active
+                            this.stateDescription = if (active) "Selected" else "Unselected"
+                        }
+                        .testTag("nav_${tab.label}")
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

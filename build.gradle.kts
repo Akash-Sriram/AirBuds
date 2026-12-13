@@ -17,6 +17,7 @@ android {
         targetSdk = 35
         versionCode = 160
         versionName = "1.6.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -52,12 +53,22 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     sourceSets {
         getByName("main") {
             manifest.srcFile("AndroidManifest.xml")
             java.directories.add("src")
             kotlin.directories.add("src")
             res.directories.add("res")
+        }
+        getByName("test") {
+            kotlin.directories.add("tests/unit")
+        }
+        getByName("androidTest") {
+            kotlin.directories.add("tests/android")
         }
     }
 }
@@ -73,4 +84,12 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.animation:animation")
+
+    testImplementation("junit:junit:4.13.2")
+
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

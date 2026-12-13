@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -59,13 +60,10 @@ fun MoreScreen(
     ) {
         OneUiPageHeader("More & device")
 
-        // Smart listening (1x3 tiles)
+        // Smart listening (1x3 equal-height tiles)
         OneUiSectionHeader("Smart listening")
         OneUiCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow {
                 OneUiGridTile(
                     title = "1-Bud Trans.",
                     subtitle = "Auto-switch",
@@ -96,29 +94,29 @@ fun MoreScreen(
             }
         }
 
-        // Tools & calibration (3-col quick tools + 2 picker rows)
+        // Tools & calibration (3-col equal-height quick tools + 2 picker rows)
         OneUiSectionHeader("Tools & calibration")
         OneUiCard(contentPadding = PaddingValues(vertical = 8.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 OneUiGridTile(
-                    title = if (state.isRinging) "Stop Ringing" else "Ring Buds",
+                    title = if (state.isRinging) "Stop Ring" else "Ring Buds",
+                    subtitle = if (state.isRinging) "Playing" else "Locate",
                     iconRes = R.drawable.ic_ring,
                     selected = state.isRinging,
                     onClick = onToggleRingBuds,
-                    minHeight = 78.dp,
+                    minHeight = 82.dp,
+                    tag = "tile_ring_buds",
                     modifier = Modifier.weight(1f),
                 )
                 OneUiGridTile(
                     title = "Fit Test",
+                    subtitle = "Seal check",
                     iconRes = R.drawable.ic_fit_test,
                     selected = false,
+                    variant = TileVariant.ACTION,
                     onClick = onOpenFitTest,
-                    minHeight = 78.dp,
+                    minHeight = 82.dp,
+                    tag = "tile_fit_test",
                     modifier = Modifier.weight(1f),
                 )
                 OneUiGridTile(
@@ -128,7 +126,8 @@ fun MoreScreen(
                     iconRes = R.drawable.ic_personal_anc,
                     selected = state.personalAncStored,
                     onClick = onOpenPersonalAnc,
-                    minHeight = 78.dp,
+                    minHeight = 82.dp,
+                    tag = "tile_personal_anc",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -150,7 +149,7 @@ fun MoreScreen(
             )
         }
 
-        // Notifications (1x2 tiles)
+        // Notifications (1x2 equal-height tiles)
         OneUiSectionHeader("Notifications")
         OneUiCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
             val fastPairActive = state.notificationAccessGranted && state.suppressGooglePref
@@ -159,10 +158,7 @@ fun MoreScreen(
                 fastPairActive -> "Blocking popups"
                 else -> "Off"
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            OneUiTileRow(spacing = 10.dp) {
                 OneUiGridTile(
                     title = "Battery card",
                     subtitle = if (state.showNotification) "Showing status" else "Hidden",
@@ -187,7 +183,7 @@ fun MoreScreen(
             }
         }
 
-        // About earbuds (2x2 spec grid + 1x2 48dp actions)
+        // About earbuds (2x2 spec grid + 1x2 symmetrical 48dp action buttons)
         OneUiSectionHeader("About earbuds")
         OneUiCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -209,20 +205,19 @@ fun MoreScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val shape = RoundedCornerShape(14.dp)
+            OneUiTileRow(spacing = 10.dp) {
+                val shape = OneUiShapes.Tile
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(shape)
-                        .background(palette.primaryLight, shape)
-                        .border(1.5.dp, palette.primary, shape)
+                        .background(palette.cardInner, shape)
+                        .border(1.dp, palette.cardBorder, shape)
+                        .testTag("btn_check_update")
                         .clickable(role = Role.Button, onClick = onCheckUpdates)
                         .padding(horizontal = 10.dp, vertical = 10.dp),
                 ) {
@@ -247,10 +242,12 @@ fun MoreScreen(
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(shape)
                         .background(palette.cardInner, shape)
                         .border(1.dp, palette.cardBorder, shape)
+                        .testTag("btn_factory_reset")
                         .clickable(role = Role.Button, onClick = onFactoryReset)
                         .padding(horizontal = 10.dp, vertical = 10.dp),
                 ) {

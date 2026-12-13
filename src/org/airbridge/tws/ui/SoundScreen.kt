@@ -1,6 +1,7 @@
 package org.airbridge.tws.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -78,9 +79,11 @@ fun SoundScreen(
         draftBands = state.eqBands
     }
 
-    var bassSliderValue by rememberSaveable { mutableFloatStateOf(state.dynamicBassLevel.toFloat()) }
+    var bassSliderValue by rememberSaveable {
+        mutableFloatStateOf(state.dynamicBassLevel.toFloat().coerceIn(1f, 5f))
+    }
     LaunchedEffect(state.dynamicBassLevel) {
-        bassSliderValue = state.dynamicBassLevel.toFloat()
+        bassSliderValue = state.dynamicBassLevel.toFloat().coerceIn(1f, 5f)
     }
 
     Column(
@@ -91,19 +94,17 @@ fun SoundScreen(
     ) {
         OneUiPageHeader("Sound & EQ")
 
-        // Noise control tuning (1x3 horizontal tiles)
+        // Noise control tuning (1x3 equal-height horizontal tiles)
         OneUiSectionHeader("Noise control tuning")
         OneUiCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow {
                 OneUiGridTile(
                     title = "ANC Level",
                     subtitle = formatAncLevelName(state.ancLevel),
                     subtitleAccent = palette.primary,
                     iconRes = R.drawable.ic_anc_level,
                     selected = false,
+                    variant = TileVariant.ACTION,
                     onClick = onOpenAncLevel,
                     minHeight = 82.dp,
                     modifier = Modifier.weight(1f),
@@ -132,17 +133,14 @@ fun SoundScreen(
         // Equalizer (2x2 tiles + Custom expandable curve)
         OneUiSectionHeader("Equalizer presets")
         OneUiCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow {
                 OneUiGridTile(
                     title = "Serenade",
                     subtitle = "Vocals",
                     iconRes = R.drawable.ic_eq_serenade,
                     selected = state.eqPreset == 2,
                     onClick = { onSelectEqPreset(2) },
-                    minHeight = 68.dp,
+                    minHeight = 72.dp,
                     modifier = Modifier.weight(1f),
                 )
                 OneUiGridTile(
@@ -151,22 +149,19 @@ fun SoundScreen(
                     iconRes = R.drawable.ic_eq_original,
                     selected = state.eqPreset == 0,
                     onClick = { onSelectEqPreset(0) },
-                    minHeight = 68.dp,
+                    minHeight = 72.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow {
                 OneUiGridTile(
                     title = "Clear Bass",
                     subtitle = "Punchy",
                     iconRes = R.drawable.ic_eq_clear_bass,
                     selected = state.eqPreset == 3,
                     onClick = { onSelectEqPreset(3) },
-                    minHeight = 68.dp,
+                    minHeight = 72.dp,
                     modifier = Modifier.weight(1f),
                 )
                 OneUiGridTile(
@@ -175,7 +170,7 @@ fun SoundScreen(
                     iconRes = R.drawable.ic_eq_deep_bass,
                     selected = state.eqPreset == 1,
                     onClick = { onSelectEqPreset(1) },
-                    minHeight = 68.dp,
+                    minHeight = 72.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -183,19 +178,19 @@ fun SoundScreen(
             Spacer(Modifier.height(10.dp))
 
             val customSelected = state.eqPreset == 4
-            val customShape = RoundedCornerShape(14.dp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 56.dp)
-                    .clip(customShape)
-                    .background(if (customSelected) palette.primaryLight else palette.cardInner, customShape)
+                    .clip(OneUiShapes.Tile)
+                    .background(if (customSelected) palette.primaryLight else palette.cardInner, OneUiShapes.Tile)
                     .border(
                         width = if (customSelected) 1.5.dp else 1.dp,
                         color = if (customSelected) palette.primary else palette.cardBorder,
-                        shape = customShape,
+                        shape = OneUiShapes.Tile,
                     )
+                    .testTag("eq_custom")
                     .clickable(role = Role.Button) { onSelectEqPreset(4) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
@@ -245,16 +240,14 @@ fun SoundScreen(
                         },
                     )
                     Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
+                    OneUiTileRow(spacing = 10.dp) {
                         OutlinedButton(
                             onClick = {
                                 draftBands = listOf(0, 0, 0, 0, 0, 0)
                                 onResetCustomEq()
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = OneUiShapes.Tile,
+                            border = BorderStroke(1.dp, palette.cardBorder),
                             modifier = Modifier
                                 .weight(1f)
                                 .defaultMinSize(minHeight = 48.dp),
@@ -263,7 +256,7 @@ fun SoundScreen(
                         }
                         Button(
                             onClick = { onApplyCustomEq(draftBands) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = OneUiShapes.Tile,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = palette.primary,
                                 contentColor = palette.onPrimary,
@@ -282,17 +275,14 @@ fun SoundScreen(
         // Audio enhancements (2x2 tiles + Dynamic Bass slider + Golden Sound row)
         OneUiSectionHeader("Audio enhancements")
         OneUiCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow {
                 OneUiGridTile(
                     title = "Spatial Audio",
-                    subtitle = if (state.spatialAudio) "Active • Fixed 360°" else "360° surround",
+                    subtitle = if (state.spatialAudio) "Fixed 360°" else "360° surround",
                     iconRes = R.drawable.ic_spatial_audio,
                     selected = state.spatialAudio,
                     onClick = { onToggleSpatialAudio(!state.spatialAudio) },
-                    minHeight = 76.dp,
+                    minHeight = 80.dp,
                     modifier = Modifier.weight(1f),
                 )
                 OneUiGridTile(
@@ -301,22 +291,19 @@ fun SoundScreen(
                     iconRes = R.drawable.ic_hires_audio,
                     selected = state.hiResAudio,
                     onClick = { onToggleHiRes(!state.hiResAudio) },
-                    minHeight = 76.dp,
+                    minHeight = 80.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            OneUiTileRow {
                 OneUiGridTile(
                     title = "Dynamic Bass",
                     subtitle = if (state.dynamicBass) "Level ${bassSliderValue.roundToInt()}/5" else "BassWave",
                     iconRes = R.drawable.ic_dynamic_bass,
                     selected = state.dynamicBass,
                     onClick = { onToggleDynamicBass(!state.dynamicBass) },
-                    minHeight = 76.dp,
+                    minHeight = 80.dp,
                     modifier = Modifier.weight(1f),
                 )
                 OneUiGridTile(
@@ -325,7 +312,7 @@ fun SoundScreen(
                     iconRes = R.drawable.ic_volume_boost,
                     selected = state.highVolumeBoost,
                     onClick = { onToggleVolBoost(!state.highVolumeBoost) },
-                    minHeight = 76.dp,
+                    minHeight = 80.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -335,7 +322,7 @@ fun SoundScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(OneUiShapes.Tile)
                         .background(palette.cardInner)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
@@ -357,6 +344,7 @@ fun SoundScreen(
                             fontWeight = FontWeight.Bold,
                         )
                     }
+                    @Suppress("DEPRECATION")
                     Slider(
                         value = bassSliderValue,
                         onValueChange = { bassSliderValue = it },
@@ -383,7 +371,7 @@ fun SoundScreen(
             )
             Spacer(Modifier.height(6.dp))
 
-            // Golden Sound row (Calibrate button + Switch)
+            // Golden Sound row (Calibrate pill inside 48dp hit box + Switch)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -415,18 +403,25 @@ fun SoundScreen(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.primaryLight)
-                        .clickable(role = Role.Button, onClick = onOpenGoldenHearingTest)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(OneUiShapes.Chip)
+                        .clickable(role = Role.Button, onClick = onOpenGoldenHearingTest),
                 ) {
-                    Text(
-                        text = "Calibrate",
-                        color = palette.primary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 36.dp)
+                            .clip(OneUiShapes.Chip)
+                            .background(palette.primaryLight)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = "Calibrate",
+                            color = palette.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Switch(

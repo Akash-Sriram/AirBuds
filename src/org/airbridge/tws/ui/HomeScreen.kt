@@ -11,10 +11,12 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,9 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,7 +111,7 @@ fun HomeScreen(
                         Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(OneUiShapes.Chip)
                                 .background(palette.primaryLight)
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                         ) {
@@ -128,6 +134,7 @@ fun HomeScreen(
                         .clip(CircleShape)
                         .background(palette.cardBg)
                         .border(1.dp, palette.cardBorder, CircleShape)
+                        .testTag("btn_resync")
                         .clickable(role = Role.Button, onClick = onResync),
                 ) {
                     Icon(
@@ -140,13 +147,15 @@ fun HomeScreen(
             } else {
                 Button(
                     onClick = onReconnectOrPair,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = OneUiShapes.Chip,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = palette.primary,
                         contentColor = palette.onPrimary,
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("btn_reconnect"),
                 ) {
                     Text(
                         text = if (state.hasBondedBuds) "Reconnect" else "Pair Buds",
@@ -217,7 +226,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 8.dp, end = 8.dp, top = 12.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(OneUiShapes.Tile)
                         .background(palette.primaryLight)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
@@ -242,29 +251,35 @@ fun HomeScreen(
         OneUiSectionHeader("Noise control")
         OneUiCard(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
             ) {
                 AncCircleButton(
-                    label = "Noise cancellation",
+                    label = "Noise\ncancellation",
                     iconRes = R.drawable.ic_anc_circle_noise,
                     active = state.ancMode == 8,
                     onClick = { onAncMode(8) },
-                    modifier = Modifier.weight(1f),
+                    tag = "anc_on",
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 AncCircleButton(
                     label = "Off",
                     iconRes = R.drawable.ic_anc_circle_off,
                     active = state.ancMode == 1,
                     onClick = { onAncMode(1) },
-                    modifier = Modifier.weight(1f),
+                    tag = "anc_off",
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 AncCircleButton(
                     label = "Transparency",
                     iconRes = R.drawable.ic_anc_circle_trans,
                     active = state.ancMode == 2,
                     onClick = { onAncMode(2) },
-                    modifier = Modifier.weight(1f),
+                    tag = "anc_trans",
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         }
@@ -287,7 +302,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(OneUiShapes.Tile)
                     .clickable(role = Role.Button, onClick = onOpenAllDevices)
                     .padding(horizontal = 10.dp),
             ) {
@@ -413,38 +428,44 @@ private fun BatteryColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(vertical = 4.dp),
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = palette.textMain,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = percentText,
-                color = palette.textMain,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(24.dp)) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = palette.textMain,
+                modifier = Modifier.size(22.dp),
             )
-            if (charging) {
-                Spacer(Modifier.width(3.dp))
-                Icon(
-                    painter = painterResource(R.drawable.ic_charging_bolt),
-                    contentDescription = "Charging",
-                    tint = palette.success,
-                    modifier = Modifier.size(14.dp),
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(26.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = percentText,
+                    color = palette.textMain,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
                 )
+                if (charging) {
+                    Spacer(Modifier.width(3.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_charging_bolt),
+                        contentDescription = "Charging",
+                        tint = palette.success,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(2.dp))
-        Text(
-            text = statusText,
-            color = statusColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(18.dp)) {
+            Text(
+                text = statusText,
+                color = statusColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -454,6 +475,7 @@ private fun AncCircleButton(
     iconRes: Int,
     active: Boolean,
     onClick: () -> Unit,
+    tag: String,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalAirBudsPalette.current
@@ -476,9 +498,14 @@ private fun AncCircleButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(OneUiShapes.Tile)
+            .semantics {
+                this.selected = active
+                this.stateDescription = if (active) "On" else "Off"
+            }
+            .testTag(tag)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp, horizontal = 4.dp),
+            .padding(vertical = 6.dp, horizontal = 4.dp),
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -489,7 +516,7 @@ private fun AncCircleButton(
         ) {
             Icon(
                 painter = painterResource(iconRes),
-                contentDescription = label,
+                contentDescription = label.replace('\n', ' '),
                 tint = iconTint,
                 modifier = Modifier.size(22.dp),
             )
@@ -499,8 +526,11 @@ private fun AncCircleButton(
             text = label,
             color = labelTint,
             fontSize = 11.sp,
+            lineHeight = 14.sp,
+            textAlign = TextAlign.Center,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
+            minLines = 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -569,19 +599,27 @@ private fun QuickDeviceRow(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .defaultMinSize(minWidth = 80.dp, minHeight = 36.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(btnBg)
+                .defaultMinSize(minWidth = 88.dp, minHeight = 48.dp)
+                .clip(OneUiShapes.Chip)
                 .clickable(enabled = !dev.isPending, role = Role.Button, onClick = onActionClick)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(vertical = 5.dp),
         ) {
-            Text(
-                text = btnLabel,
-                color = btnText,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 88.dp, minHeight = 36.dp)
+                    .clip(OneUiShapes.Chip)
+                    .background(btnBg)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = btnLabel,
+                    color = btnText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
