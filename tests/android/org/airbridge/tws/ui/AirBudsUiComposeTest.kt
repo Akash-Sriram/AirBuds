@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.math.abs
@@ -154,9 +155,9 @@ class AirBudsUiComposeTest {
         val bHires = composeRule.onNodeWithTag("High-res LHDC").getUnclippedBoundsInRoot()
         assertTrue(abs((bSpatial.bottom - bSpatial.top).value - (bHires.bottom - bHires.top).value) < 2f)
 
-        composeRule.onNodeWithText("Reset Flat").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithText("Apply Curve").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithText("Dynamic Bass level").assertIsDisplayed()
+        composeRule.onNodeWithText("Reset Flat").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Apply Curve").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Dynamic Bass level").performScrollTo().assertIsDisplayed()
     }
 
     @Test
