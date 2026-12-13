@@ -2,7 +2,7 @@ name: Build and Release AirBuds
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feat/**' ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
@@ -20,26 +20,28 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
-      - name: Setup Android SDK & Tools
+      - name: Accept Android SDK Licenses
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -f "$SDKMANAGER" ]; then
             SDKMANAGER="$(which sdkmanager || find $ANDROID_HOME -name sdkmanager | head -n 1)"
           fi
-          echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build AirBuds APK
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Unit Tests & Build Signed Release APK
         run: |
-          chmod +x build.sh
-          ./build.sh
+          chmod +x gradlew
+          ./gradlew test assembleRelease --no-daemon
+          cp build/outputs/apk/release/AirBuds-release.apk AirBuds.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
