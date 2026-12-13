@@ -1,4 +1,6 @@
 # Build outputs & temporary compiler files
+.gradle/
+local.properties
 build/
 bin/
 obj/
@@ -10,6 +12,7 @@ gen/
 *.ap_
 resources.zip
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 Stock apk/
 
 # Keystore & security files
