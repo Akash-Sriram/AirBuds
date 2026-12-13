@@ -46,7 +46,7 @@ data class AirBudsUiState(
     val deviceName: String = "realme Buds Air 8",
     val deviceAddress: String = "60:55:56:F9:98:FD",
     val firmwareVersion: String = "1.1.0.104",
-    val appVersion: String = "v1.6.0",
+    val appVersion: String = "v1.7.0",
     val codecName: String = "--",
     val statusText: String = "○ Disconnected",
     val batteryLeft: Int = -1,
@@ -200,7 +200,7 @@ fun buildAirBudsUiState(
     val appVer = try {
         "v" + context.packageManager.getPackageInfo(context.packageName, 0).versionName
     } catch (_: Exception) {
-        "v1.6.0"
+        "v1.7.0"
     }
     val suppressPref = prefs.getBoolean("pref_suppress_google", true)
     val notifGranted = AirBudsNotificationListener.isPermissionGranted(context)
