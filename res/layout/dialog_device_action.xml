@@ -61,7 +61,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/card_border"
+        android:background="@color/divider"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="12dp" />
 
@@ -78,6 +78,7 @@
             android:id="@+id/row_action_takeover_audio"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -120,6 +121,7 @@
             android:id="@+id/row_action_prefer_local"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -162,6 +164,7 @@
             android:id="@+id/row_action_auto_routing"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -204,6 +207,7 @@
             android:id="@+id/row_action_disconnect_local"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -246,6 +250,7 @@
             android:id="@+id/row_action_unpair_local"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -270,7 +275,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Unpair from This Phone"
-                    android:textColor="#E53935"
+                    android:textColor="@color/destructive"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -297,6 +302,7 @@
             android:id="@+id/row_action_prefer_remote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -339,6 +345,7 @@
             android:id="@+id/row_action_disconnect_remote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -381,6 +388,7 @@
             android:id="@+id/row_action_connect_remote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -472,6 +480,7 @@
             android:id="@+id/row_action_remove_remote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingVertical="12dp"
@@ -496,7 +505,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Remove from Earbuds"
-                    android:textColor="#E53935"
+                    android:textColor="@color/destructive"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 

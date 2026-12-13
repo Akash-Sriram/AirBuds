@@ -93,6 +93,10 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     private final Runnable mThrottledNotifRunnable = this::performUpdateNotification;
     private boolean mShowNotification = true;
     private int mSavedAncBeforeSingleWear = -1;
+    private int mLastSteadyAnc = -1;
+    private int mPrevNonOffAnc = -1;
+    private long mLastAutoOffPushMs = 0L;
+    private int mPendingCaselessAnc = -1;
     private static final long CASELESS_OFF_DELAY_MS = 3000L;
     private boolean mCaselessEnterPending = false;
     private final Runnable mCaselessEnterRunnable = () -> {
@@ -441,13 +445,20 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         disconnectInternal();
         mState.connState = BudsState.ConnState.DISCONNECTED;
         mState.statusText = "○ Disconnected";
+        mState.wearLeft = -1;
+        mState.wearRight = -1;
+        mState.wearCase = -1;
+        mState.chargingLeft = false;
+        mState.chargingRight = false;
+        mState.chargingCase = false;
+        mSavedAncBeforeSingleWear = -1;
+        mLastSteadyAnc = -1;
+        mPrevNonOffAnc = -1;
+        mLastAutoOffPushMs = 0L;
+        mPendingCaselessAnc = -1;
         if (mIsForeground) {
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    stopForeground(STOP_FOREGROUND_REMOVE);
-                } else {
-                    stopForeground(true);
-                }
+                stopForeground(STOP_FOREGROUND_REMOVE);
             } catch (Exception ignored) {}
             mIsForeground = false;
         }
@@ -488,6 +499,8 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     private void sendInitialQueries() {
         try {
             Thread.sleep(100);
+            sendCmd(RealmeProtocol.OP_HANDSHAKE, 0x01, new byte[0]);
+            Thread.sleep(80);
             sendCmd(RealmeProtocol.OP_BATTERY, 0x01, new byte[0]);
             Thread.sleep(80);
             sendCmd(RealmeProtocol.OP_ANC_STATE, 0x01, new byte[]{0x01, 0x01});
@@ -501,8 +514,6 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
             });
             Thread.sleep(80);
             queryConnectedDevices();
-            Thread.sleep(80);
-            sendCmd(RealmeProtocol.OP_CHARGING, 0x01, new byte[0]);
             Thread.sleep(80);
             sendCmd(RealmeProtocol.OP_WEAR, 0x01, new byte[0]);
             Thread.sleep(80);
@@ -553,7 +564,21 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     }
 
     public void setAncMode(int mode) {
+        setAncModeInternal(mode, true);
+    }
+
+    private void setAncModeInternal(int mode, boolean userInitiated) {
         mState.ancMode = mode;
+        if (userInitiated) {
+            mLastSteadyAnc = mode;
+            if (mode > 1) {
+                mPrevNonOffAnc = mode;
+            }
+            mLastAutoOffPushMs = 0L;
+            if (!mState.inCaselessStandby) {
+                mPendingCaselessAnc = -1;
+            }
+        }
         sendCmd(RealmeProtocol.OP_ANC_SET, 0x04, new byte[]{0x01, 0x01, (byte) mode});
         notifyStateChanged();
     }
@@ -946,7 +971,8 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         String curDevName = Settings.Global.getString(getContentResolver(), "device_name");
         String btName = null;
         try {
-            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            BluetoothManager bm = getSystemService(BluetoothManager.class);
+            BluetoothAdapter adapter = bm != null ? bm.getAdapter() : null;
             if (adapter != null) btName = adapter.getName();
         } catch (SecurityException ignored) {}
 
@@ -1040,7 +1066,11 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     // ------------------------------------------------------------------------
 
     private boolean isWorn(int status) {
-        return status == 3 || status == 7;
+        return status >= 0 && (status & 0x02) != 0;
+    }
+
+    private boolean isBudInCase(int status) {
+        return status >= 0 && (status & 0x04) == 0 && (status & 0x01) == 0;
     }
 
     private void checkBatteryHealth() {
@@ -1060,18 +1090,18 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onBatteryUpdate(int left, int right, int box) {
-        mState.batteryLeft = left;
-        mState.batteryRight = right;
-        mState.batteryCase = box;
+        if (left >= 0) mState.batteryLeft = left;
+        if (right >= 0) mState.batteryRight = right;
+        if (box >= 0) mState.batteryCase = box;
         checkBatteryHealth();
         notifyStateChanged();
     }
 
     @Override
     public void onChargingUpdate(int leftState, int rightState, int boxState) {
-        mState.chargingLeft = (leftState == 1);
-        mState.chargingRight = (rightState == 1);
-        mState.chargingCase = (boxState == 1);
+        if (leftState >= 0) mState.chargingLeft = (leftState == 1);
+        if (rightState >= 0) mState.chargingRight = (rightState == 1);
+        if (boxState >= 0) mState.chargingCase = (boxState == 1);
         if (mState.chargingLeft || mState.chargingRight) {
             cancelPendingCaselessEnter();
             if (mState.inCaselessStandby) {
@@ -1191,7 +1221,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
         // 3. Re-push ANC Mode and Strength to force primary earbud to push settings to secondary
         if (mState.ancMode != 0) {
-            setAncMode(mState.ancMode);
+            setAncModeInternal(mState.ancMode, false);
         }
         if (mState.ancMode == 8 && mState.ancLevel != 0) {
             setAncLevel(mState.ancLevel);
@@ -1234,8 +1264,9 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         notifyStateChanged();
     }
 
-    private boolean isDockedInCase(int boxStatus) {
-        return mState.chargingLeft || mState.chargingRight || boxStatus == 4;
+    private boolean isDockedInCase() {
+        return mState.chargingLeft || mState.chargingRight
+            || isBudInCase(mState.wearLeft) || isBudInCase(mState.wearRight);
     }
 
     private void cancelPendingCaselessEnter() {
@@ -1264,24 +1295,43 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
                 setAutoPowerOffMinutes(0);
             }
             boolean hasWearData = (mState.wearLeft >= 0 || mState.wearRight >= 0);
-            if (mRunning && hasWearData && !isWorn(mState.wearLeft) && !isWorn(mState.wearRight) && !isDockedInCase(mState.wearCase)) {
+            if (mRunning && hasWearData && !isWorn(mState.wearLeft) && !isWorn(mState.wearRight) && !isDockedInCase()) {
+                mPendingCaselessAnc = resolveAncToSave();
                 scheduleCaselessEnter();
             }
         } else {
             cancelPendingCaselessEnter();
+            mPendingCaselessAnc = -1;
             exitCaselessStandby(true);
         }
         notifyStateChanged();
     }
 
+    private int resolveAncToSave() {
+        if (mSavedAncBeforeSingleWear != -1) {
+            return mSavedAncBeforeSingleWear;
+        }
+        if (mState.ancMode == 1 && mPrevNonOffAnc > 1
+                && (System.currentTimeMillis() - mLastAutoOffPushMs) < 2500L) {
+            return mPrevNonOffAnc;
+        }
+        if (mState.ancMode > 0) {
+            return mState.ancMode;
+        }
+        return mLastSteadyAnc > 0 ? mLastSteadyAnc : 1;
+    }
+
     private void enterCaselessStandby() {
         if (!mState.caselessOffMode || mState.inCaselessStandby || !mRunning) return;
         if (mState.wearLeft < 0 && mState.wearRight < 0) return;
-        if (isWorn(mState.wearLeft) || isWorn(mState.wearRight) || isDockedInCase(mState.wearCase)) return;
+        if (isWorn(mState.wearLeft) || isWorn(mState.wearRight) || isDockedInCase()) return;
 
         SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
-        int ancToSave = (mSavedAncBeforeSingleWear != -1) ? mSavedAncBeforeSingleWear : mState.ancMode;
+        int ancToSave = (mSavedAncBeforeSingleWear != -1)
+            ? mSavedAncBeforeSingleWear
+            : (mPendingCaselessAnc > 0 ? mPendingCaselessAnc : resolveAncToSave());
         mSavedAncBeforeSingleWear = -1;
+        mPendingCaselessAnc = -1;
 
         boolean lockGestures = !mState.isHelmetMode;
         if (lockGestures) {
@@ -1297,7 +1347,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         Log.d(TAG, "Caseless Off Mode: both buds out of ears -> switching ANC Off & locking gestures (saved ANC=" + ancToSave + ")");
 
         if (mState.ancMode != 1) {
-            setAncMode(1);
+            setAncModeInternal(1, false);
         }
         if (lockGestures) {
             setGesturesBulk(0, 0, 0, 0, 0, 0, 0, 0);
@@ -1307,6 +1357,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     private void exitCaselessStandby(boolean restoreAnc) {
         cancelPendingCaselessEnter();
+        mPendingCaselessAnc = -1;
         if (!mState.inCaselessStandby) return;
 
         SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
@@ -1322,8 +1373,14 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
         Log.d(TAG, "Caseless Off Mode: exiting standby (restoreAnc=" + restoreAnc + ", savedAnc=" + savedAnc + ", gesturesLocked=" + gesturesLocked + ")");
         if (mRunning) {
-            if (restoreAnc && savedAnc > 0 && mState.ancMode != savedAnc) {
-                setAncMode(savedAnc);
+            if (restoreAnc && savedAnc > 0) {
+                mLastSteadyAnc = savedAnc;
+                if (savedAnc > 1) {
+                    mPrevNonOffAnc = savedAnc;
+                }
+                if (mState.ancMode != savedAnc) {
+                    setAncModeInternal(savedAnc, false);
+                }
             }
             if (gesturesLocked && !mState.isHelmetMode) {
                 restoreGesturesFromPrefs(prefs, "pre_caseless_");
@@ -1334,29 +1391,38 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onWearStatusUpdate(int leftStatus, int rightStatus, int boxStatus) {
+        boolean prevAnyWorn = (isWorn(mState.wearLeft) || isWorn(mState.wearRight));
         boolean prevBothWorn = (isWorn(mState.wearLeft) && isWorn(mState.wearRight));
         boolean prevSingleWorn = (isWorn(mState.wearLeft) ^ isWorn(mState.wearRight));
-        boolean nowSingleWorn = (isWorn(leftStatus) ^ isWorn(rightStatus));
-        boolean nowBothWorn = (isWorn(leftStatus) && isWorn(rightStatus));
-        boolean nowAnyWorn = (isWorn(leftStatus) || isWorn(rightStatus));
-        boolean hasWearData = (leftStatus >= 0 || rightStatus >= 0);
 
-        mState.wearLeft = leftStatus;
-        mState.wearRight = rightStatus;
-        mState.wearCase = boxStatus;
+        if (leftStatus >= 0) mState.wearLeft = leftStatus;
+        if (rightStatus >= 0) mState.wearRight = rightStatus;
+        if (boxStatus >= 0) mState.wearCase = boxStatus;
+
+        int l = mState.wearLeft;
+        int r = mState.wearRight;
+        boolean nowSingleWorn = (isWorn(l) ^ isWorn(r));
+        boolean nowBothWorn = (isWorn(l) && isWorn(r));
+        boolean nowAnyWorn = (isWorn(l) || isWorn(r));
+        boolean hasWearData = (l >= 0 || r >= 0);
 
         if (mState.caselessOffMode) {
-            if (isDockedInCase(boxStatus)) {
+            if (isDockedInCase()) {
                 cancelPendingCaselessEnter();
+                mPendingCaselessAnc = -1;
                 if (mState.inCaselessStandby) {
                     exitCaselessStandby(false);
                 }
             } else if (nowAnyWorn) {
                 cancelPendingCaselessEnter();
+                mPendingCaselessAnc = -1;
                 if (mState.inCaselessStandby) {
                     exitCaselessStandby(true);
                 }
             } else if (hasWearData && !mState.inCaselessStandby) {
+                if (prevAnyWorn || mPendingCaselessAnc < 0) {
+                    mPendingCaselessAnc = resolveAncToSave();
+                }
                 scheduleCaselessEnter();
             }
         }
@@ -1366,7 +1432,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
             Log.d(TAG, "Wear state transition to BOTH worn -> auto syncing ANC & EQ to 2nd bud");
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (mState.ancMode != 0) {
-                    setAncMode(mState.ancMode);
+                    setAncModeInternal(mState.ancMode, false);
                 }
                 if (mState.eqPreset != 0) {
                     setEqPreset(mState.eqPreset);
@@ -1385,12 +1451,12 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
                 }
                 if (mState.ancMode != 2) {
                     Log.d(TAG, "Smart Wear: 1 bud removed, auto switching to Transparency (saved ANC=" + mSavedAncBeforeSingleWear + ")");
-                    setAncMode(2);
+                    setAncModeInternal(2, false);
                 }
             } else if (nowBothWorn && mSavedAncBeforeSingleWear != -1) {
                 // Both earbuds worn again: restore previous ANC mode
                 Log.d(TAG, "Smart Wear: both buds worn again, restoring ANC mode=" + mSavedAncBeforeSingleWear);
-                setAncMode(mSavedAncBeforeSingleWear);
+                setAncModeInternal(mSavedAncBeforeSingleWear, false);
                 mSavedAncBeforeSingleWear = -1;
             }
         }
@@ -1447,6 +1513,20 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onAncModeUpdate(int mode) {
+        if (!mState.inCaselessStandby) {
+            if (mode > 1) {
+                mLastSteadyAnc = mode;
+                mPrevNonOffAnc = mode;
+                mLastAutoOffPushMs = 0L;
+            } else if (mode == 1) {
+                if (mState.ancMode > 1) {
+                    mPrevNonOffAnc = mState.ancMode;
+                    mLastAutoOffPushMs = System.currentTimeMillis();
+                } else if (mLastSteadyAnc <= 0) {
+                    mLastSteadyAnc = 1;
+                }
+            }
+        }
         mState.ancMode = mode;
         notifyStateChanged();
     }
@@ -1700,11 +1780,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
                 }
             } else {
                 if (mIsForeground) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        stopForeground(STOP_FOREGROUND_REMOVE);
-                    } else {
-                        stopForeground(true);
-                    }
+                    stopForeground(STOP_FOREGROUND_REMOVE);
                     mIsForeground = false;
                 } else {
                     nm.cancel(NOTIF_ID);
@@ -1916,11 +1992,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mMainHandler.removeCallbacks(mThrottledNotifRunnable);
         if (mIsForeground) {
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    stopForeground(STOP_FOREGROUND_REMOVE);
-                } else {
-                    stopForeground(true);
-                }
+                stopForeground(STOP_FOREGROUND_REMOVE);
                 mIsForeground = false;
             } catch (Exception ignored) {}
         }

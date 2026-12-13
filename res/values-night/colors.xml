@@ -6,7 +6,9 @@
     <color name="card_border">#26262E</color>
     <color name="card_inner">#202026</color>
     <color name="primary">#FFB300</color>
-    <color name="primary_light">#FFE082</color>
+    <color name="on_primary">#101012</color>
+    <color name="primary_light">#33FFB300</color>
+    <color name="destructive">#FF6B6B</color>
     <color name="text_main">#F5F5F7</color>
     <color name="text_dim">#8E8E93</color>
     <color name="text_sub">#636366</color>
@@ -18,8 +20,9 @@
     <color name="case_accent">#FFB300</color>
     <color name="success">#34C759</color>
     <color name="info">#0A84FF</color>
-    <color name="offline">#48484A</color>
+    <color name="offline">#8E8E93</color>
     <color name="warning">#FF9F0A</color>
+    <color name="divider">#26262E</color>
     <color name="notif_pill_bg">#22262E</color>
     <color name="notif_pill_border">#383F4C</color>
     <color name="notif_pill_text">#FFFFFF</color>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Speaker + Voice Prompt Waves -->
+    <path
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3.5,9.5 L3.5,14.5 L7,14.5 L11.5,18 L11.5,6 L7,9.5 Z" />
+    <path
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M15,9.2 C16.2,10.5 16.2,13.5 15,14.8 M18,6.8 C20.4,9.5 20.4,14.5 18,17.2" />
+</vector>

@@ -31,17 +31,14 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -55,7 +52,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private static final int FORM_SOUND = 1;
     private static final int FORM_DEVICES = 2;
     private static final int FORM_GESTURES = 3;
-    private static final int FORM_SETTINGS = 4;
+    private static final int FORM_MORE = 4;
 
     private int mCurrentForm = FORM_MAIN;
 
@@ -93,66 +90,93 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
     private View rowAncLevel;
     private TextView tvAncLevelVal;
-    private LinearLayout llAncNoiseOptions;
-    private LinearLayout llAncTransOptions;
+    private View tileWindNoise;
+    private ImageView ivWindNoise;
+    private TextView tvWindNoise;
+    private View tileVocalEnhance;
+    private ImageView ivVocalEnhance;
+    private TextView tvVocalEnhance;
 
-    private CheckBox cbCycleAnc;
-    private CheckBox cbCycleTrans;
-    private CheckBox cbCycleOff;
+    private View tileCycleAnc;
+    private ImageView ivCycleAnc;
+    private TextView tvCycleAnc;
+    private View tileCycleTrans;
+    private ImageView ivCycleTrans;
+    private TextView tvCycleTrans;
+    private View tileCycleOff;
+    private ImageView ivCycleOff;
+    private TextView tvCycleOff;
 
-    private Spinner spLeftSingle;
-    private Spinner spLeftDouble;
-    private Spinner spLeftTriple;
-    private Spinner spLeftHold;
-    private Spinner spRightSingle;
-    private Spinner spRightDouble;
-    private Spinner spRightTriple;
-    private Spinner spRightHold;
-    private Button btnApplyTouch;
-    private boolean mUpdatingSpinnersFromState = false;
-    private boolean mGesturesInitialized = false;
-    private boolean mLastHelmetMode = false;
-    private boolean mLastCaselessStandby = false;
-    private int mLastRenderedGestureVersion = -1;
-
-    private Switch swHelmetMode;
-    private Switch swHelmetModeGestures;
+    private TextView tvGesturesLockBanner;
+    private View tabGestureLeft;
+    private ImageView ivGestureLeftTab;
+    private TextView tvGestureLeftTab;
+    private View tabGestureRight;
+    private ImageView ivGestureRightTab;
+    private TextView tvGestureRightTab;
+    private View rowGestureSingle;
+    private View rowGestureDouble;
+    private View rowGestureTriple;
+    private View rowGestureHold;
+    private TextView tvGestureSingleVal;
+    private TextView tvGestureDoubleVal;
+    private TextView tvGestureTripleVal;
+    private TextView tvGestureHoldVal;
+    private int mGestureEar = 1; // 1 = Left, 2 = Right
 
     private Switch swMultiDevice;
     private View btnRefreshDevices;
     private LinearLayout llDeviceList;
 
-    private Switch swGameMode;
-    private Switch swAutoAnswer;
+    private View tileGameMode;
+    private ImageView ivGameMode;
+    private TextView tvGameMode;
+    private View tileAutoAnswer;
+    private ImageView ivAutoAnswer;
+    private TextView tvAutoAnswer;
     private Switch swInEar;
-    private Switch swDynamicBass;
-    private Switch swSpatialAudio;
+    private View tileEnhSpatial;
+    private ImageView ivEnhSpatial;
+    private TextView tvEnhSpatial;
     private TextView tvSpatialModeLabel;
-    private Switch swWindNoise;
-    private Switch swVocalEnhance;
-    private Switch swHiRes;
+    private View tileEnhHires;
+    private ImageView ivEnhHires;
+    private TextView tvEnhHires;
+    private View tileEnhDynamicBass;
+    private ImageView ivEnhDynamicBass;
+    private TextView tvEnhDynamicBass;
+    private View tileEnhVolBoost;
+    private ImageView ivEnhVolBoost;
+    private TextView tvEnhVolBoost;
     private Switch swGoldenSound;
     private Button btnCalibrateGoldenSound;
     private View rowGoldenSound;
     private AlertDialog mGoldenHearingDialog;
-    private Switch swShowNotification;
-    private Switch swSuppressGoogle;
+    private View tileShowNotification;
+    private ImageView ivShowNotification;
+    private TextView tvShowNotification;
+    private TextView tvShowNotifDesc;
+    private View tileSuppressGoogle;
+    private ImageView ivSuppressGoogle;
+    private TextView tvSuppressGoogle;
     private TextView tvSuppressGoogleDesc;
-    private Switch swSmartWearTrans;
-    private Switch swCaselessOffMode;
+    private View tileSmartWearTrans;
+    private ImageView ivSmartWearTrans;
+    private TextView tvSmartWearTrans;
     private View rowPromptVolume;
     private TextView tvPromptVolVal;
     private Button btnReconnect;
-    private Button btnResync;
+    private ImageButton btnResync;
 
     private TextView tvHeroCodec;
     private TextView tvLeftWearStatus;
     private TextView tvCaseWearStatus;
     private TextView tvRightWearStatus;
-    private Button btnRingBuds;
+    private View btnRingBuds;
+    private TextView tvRingBuds;
     private boolean mIsRinging = false;
 
-    private Button btnFitTest;
+    private View btnFitTest;
     private AlertDialog mFitTestDialog;
     private TextView tvFitTestLeft;
     private TextView tvFitTestRight;
@@ -162,14 +186,13 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
     private LinearLayout llBatteryHealthBanner;
     private TextView tvBatteryHealthStatus;
-    private Button btnPersonalAnc;
+    private View btnPersonalAnc;
     private TextView tvPersonalAncBadge;
     private AlertDialog mPersonalAncDialog;
     private TextView tvPersonalAncStatus;
     private Button btnPersonalAncAct;
     private boolean mPersonalAncRunning = false;
 
-    private Switch swHighVolumeBoost;
     private View rowAutoPowerOff;
     private TextView tvAutoPowerOffVal;
     private View btnFactoryReset;
@@ -191,16 +214,30 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private LinearLayout llFormSound;
     private LinearLayout llFormDevices;
     private LinearLayout llFormGestures;
+    private LinearLayout llFormMore;
 
-    private View cardNavSound;
-    private View cardNavDevices;
-    private View cardNavGestures;
+    private View llBottomNav;
+    private View navTabHome;
+    private View navTabSound;
+    private View navTabGestures;
+    private View navTabMore;
+    private FrameLayout navPillHome;
+    private FrameLayout navPillSound;
+    private FrameLayout navPillGestures;
+    private FrameLayout navPillMore;
+    private ImageView navIconHome;
+    private ImageView navIconSound;
+    private ImageView navIconGestures;
+    private ImageView navIconMore;
+    private TextView navLabelHome;
+    private TextView navLabelSound;
+    private TextView navLabelGestures;
+    private TextView navLabelMore;
 
     private View btnBackSound;
     private View btnBackDevices;
     private View btnBackGestures;
 
-    private TextView tvDeviceNavSubtitle;
     private View rowOpenEqMode;
     private TextView tvSoundEqSubtitle;
 
@@ -210,25 +247,15 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private View rowEqDeepBass;
     private View rowEqCustom1;
 
-    private ImageView ivRadioSerenade;
-    private ImageView ivRadioOriginal;
-    private ImageView ivRadioClearBass;
-    private ImageView ivRadioDeepBass;
+    private TextView tvEqSerenade;
+    private TextView tvEqOriginal;
+    private TextView tvEqClearBass;
+    private TextView tvEqDeepBass;
+    private TextView tvEqCustom;
     private ImageView ivRadioCustom1;
 
     private TextView tvInfoFirmware;
     private TextView tvInfoHardware;
-
-    // Collapsible Sections
-    private View llHeaderNoiseControl;
-    private View llBodyNoiseControl;
-    private ImageView ivChevronNoiseControl;
-    private TextView tvHeaderNoiseSummary;
-
-    private View llHeaderSmartFeatures;
-    private View llBodySmartFeatures;
-    private ImageView ivChevronSmartFeatures;
-    private TextView tvHeaderSmartSummary;
 
     // Quick Access Card
     private View btnQuickManageDevices;
@@ -239,10 +266,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private TextView tvQuickRideSubtitle;
     private Switch swQuickRideMode;
 
-    // Settings Navigation & Form
-    private View cardNavSettings;
-    private View btnBackSettings;
-    private LinearLayout llFormSettings;
+    private View btnQuickCaselessMode;
+    private ImageView ivQuickCaselessIcon;
+    private TextView tvQuickCaselessTitle;
+    private TextView tvQuickCaselessSubtitle;
+    private Switch swQuickCaselessMode;
 
     public static class GestureOption {
         public final int id;
@@ -290,8 +318,8 @@ public class MainActivity extends Activity implements BudsState.Listener {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        adjustWindowInsets();
         initViews();
+        adjustWindowInsets();
         setupGestureOptions();
         setupListeners();
 
@@ -368,19 +396,30 @@ public class MainActivity extends Activity implements BudsState.Listener {
     }
 
     private void updateNotificationListenerUi() {
-        if (swSuppressGoogle == null) return;
         boolean granted = AirBudsNotificationListener.isPermissionGranted(this);
         boolean prefEnabled = getSharedPreferences("airbridge_prefs", Context.MODE_PRIVATE)
             .getBoolean("pref_suppress_google", true);
-        swSuppressGoogle.setChecked(granted && prefEnabled);
+        boolean active = granted && prefEnabled;
+        updateEnhancementTileUi(tileSuppressGoogle, ivSuppressGoogle, tvSuppressGoogle, active);
         if (tvSuppressGoogleDesc != null) {
             if (!granted) {
-                tvSuppressGoogleDesc.setText("Tap to grant Notification Access in Android Settings");
+                tvSuppressGoogleDesc.setText("Grant access");
+                tvSuppressGoogleDesc.setTextColor(getColor(R.color.primary));
+            } else if (active) {
+                tvSuppressGoogleDesc.setText("Blocking popups");
                 tvSuppressGoogleDesc.setTextColor(getColor(R.color.primary));
             } else {
-                tvSuppressGoogleDesc.setText("Active • Automatically suppresses Google Fast Pair popups");
+                tvSuppressGoogleDesc.setText("Off");
                 tvSuppressGoogleDesc.setTextColor(getColor(R.color.text_dim));
             }
+        }
+    }
+
+    private void updateShowNotificationUi(boolean enabled) {
+        updateEnhancementTileUi(tileShowNotification, ivShowNotification, tvShowNotification, enabled);
+        if (tvShowNotifDesc != null) {
+            tvShowNotifDesc.setText(enabled ? "Showing status" : "Hidden");
+            tvShowNotifDesc.setTextColor(getColor(enabled ? R.color.primary : R.color.text_dim));
         }
     }
 
@@ -411,7 +450,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (llFormSound != null) llFormSound.setVisibility(formId == FORM_SOUND ? View.VISIBLE : View.GONE);
         if (llFormDevices != null) llFormDevices.setVisibility(formId == FORM_DEVICES ? View.VISIBLE : View.GONE);
         if (llFormGestures != null) llFormGestures.setVisibility(formId == FORM_GESTURES ? View.VISIBLE : View.GONE);
-        if (llFormSettings != null) llFormSettings.setVisibility(formId == FORM_SETTINGS ? View.VISIBLE : View.GONE);
+        if (llFormMore != null) llFormMore.setVisibility(formId == FORM_MORE ? View.VISIBLE : View.GONE);
+        if (llBottomNav != null) llBottomNav.setVisibility(formId == FORM_DEVICES ? View.GONE : View.VISIBLE);
+        updateBottomNavUi(formId);
+
         if (formId == FORM_DEVICES && mService != null) {
             renderDeviceList(mService.getState().devices);
             mService.startDeviceQueryLoop();
@@ -419,7 +461,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
             mService.stopDeviceQueryLoop();
         }
         if (formId == FORM_GESTURES && mService != null) {
-            updateGestureSpinnersFromState(mService.getState());
+            updateGestureRowsUi(mService.getState());
             mService.queryGestures();
         }
         if (formId == FORM_SOUND && mService != null) {
@@ -429,7 +471,28 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         ScrollView rootScroll = findViewById(R.id.root_scroll);
         if (rootScroll != null) {
-            rootScroll.smoothScrollTo(0, 0);
+            rootScroll.scrollTo(0, 0);
+        }
+    }
+
+    private void updateBottomNavUi(int formId) {
+        updateSingleNavTab(navPillHome, navIconHome, navLabelHome, formId == FORM_MAIN);
+        updateSingleNavTab(navPillSound, navIconSound, navLabelSound, formId == FORM_SOUND);
+        updateSingleNavTab(navPillGestures, navIconGestures, navLabelGestures, formId == FORM_GESTURES);
+        updateSingleNavTab(navPillMore, navIconMore, navLabelMore, formId == FORM_MORE);
+    }
+
+    private void updateSingleNavTab(FrameLayout pill, ImageView icon, TextView label, boolean active) {
+        int col = getColor(active ? R.color.primary : R.color.text_dim);
+        if (pill != null) {
+            pill.setBackgroundResource(active ? R.drawable.bg_nav_pill_active : 0);
+        }
+        if (icon != null) {
+            icon.setColorFilter(col);
+        }
+        if (label != null) {
+            label.setTextColor(col);
+            label.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
         }
     }
 
@@ -459,9 +522,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
             decor.setSystemUiVisibility(flags);
         }
 
-        View root = findViewById(R.id.root_scroll);
-        if (root != null) {
-            root.setOnApplyWindowInsetsListener((v, insets) -> {
+        View rootContainer = findViewById(R.id.root_container);
+        View scroll = findViewById(R.id.root_scroll);
+        if (rootContainer != null) {
+            rootContainer.setOnApplyWindowInsetsListener((v, insets) -> {
                 int top = 0;
                 int bottom = 0;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -480,9 +544,12 @@ public class MainActivity extends Activity implements BudsState.Listener {
                 }
                 float density = getResources().getDisplayMetrics().density;
                 int padH = (int) (16 * density);
-                int padTop = top + (int) (4 * density);
-                int padB = bottom + (int) (8 * density);
-                v.setPadding(padH, padTop, padH, padB);
+                int padTop = (int) (4 * density);
+                int padBottom = (int) (16 * density);
+                v.setPadding(0, top, 0, bottom);
+                if (scroll != null) {
+                    scroll.setPadding(padH, padTop, padH, padBottom);
+                }
                 return insets;
             });
         }
@@ -502,6 +569,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         ivChargeCase = findViewById(R.id.iv_charge_case);
         tvCaseWearStatus = findViewById(R.id.tv_case_wear_status);
         btnRingBuds = findViewById(R.id.btn_ring_buds);
+        tvRingBuds = findViewById(R.id.tv_ring_buds);
         swGoldenSound = findViewById(R.id.sw_golden_sound);
         btnCalibrateGoldenSound = findViewById(R.id.btn_calibrate_golden_sound);
         rowGoldenSound = findViewById(R.id.row_golden_sound);
@@ -528,38 +596,52 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         rowAncLevel = findViewById(R.id.row_anc_level);
         tvAncLevelVal = findViewById(R.id.tv_anc_level_val);
-        llAncNoiseOptions = findViewById(R.id.ll_anc_noise_options);
-        llAncTransOptions = findViewById(R.id.ll_anc_trans_options);
+        tileWindNoise = findViewById(R.id.tile_wind_noise);
+        ivWindNoise = findViewById(R.id.iv_wind_noise);
+        tvWindNoise = findViewById(R.id.tv_wind_noise);
+        tileVocalEnhance = findViewById(R.id.tile_vocal_enhance);
+        ivVocalEnhance = findViewById(R.id.iv_vocal_enhance);
+        tvVocalEnhance = findViewById(R.id.tv_vocal_enhance);
 
-        spLeftSingle = findViewById(R.id.sp_left_single);
-        spLeftDouble = findViewById(R.id.sp_left_double);
-        spLeftTriple = findViewById(R.id.sp_left_triple);
-        spLeftHold = findViewById(R.id.sp_left_hold);
-        spRightSingle = findViewById(R.id.sp_right_single);
-        spRightDouble = findViewById(R.id.sp_right_double);
-        spRightTriple = findViewById(R.id.sp_right_triple);
-        spRightHold = findViewById(R.id.sp_right_hold);
-        btnApplyTouch = findViewById(R.id.btn_apply_touch);
+        tvGesturesLockBanner = findViewById(R.id.tv_gestures_lock_banner);
+        tabGestureLeft = findViewById(R.id.tab_gesture_left);
+        ivGestureLeftTab = findViewById(R.id.iv_gesture_left_tab);
+        tvGestureLeftTab = findViewById(R.id.tv_gesture_left_tab);
+        tabGestureRight = findViewById(R.id.tab_gesture_right);
+        ivGestureRightTab = findViewById(R.id.iv_gesture_right_tab);
+        tvGestureRightTab = findViewById(R.id.tv_gesture_right_tab);
+        rowGestureSingle = findViewById(R.id.row_gesture_single);
+        rowGestureDouble = findViewById(R.id.row_gesture_double);
+        rowGestureTriple = findViewById(R.id.row_gesture_triple);
+        rowGestureHold = findViewById(R.id.row_gesture_hold);
+        tvGestureSingleVal = findViewById(R.id.tv_gesture_single_val);
+        tvGestureDoubleVal = findViewById(R.id.tv_gesture_double_val);
+        tvGestureTripleVal = findViewById(R.id.tv_gesture_triple_val);
+        tvGestureHoldVal = findViewById(R.id.tv_gesture_hold_val);
 
         swMultiDevice = findViewById(R.id.sw_multi_device);
         btnRefreshDevices = findViewById(R.id.btn_refresh_devices);
         llDeviceList = findViewById(R.id.ll_device_list);
 
-        swGameMode = findViewById(R.id.sw_game_mode);
+        tileGameMode = findViewById(R.id.tile_game_mode);
+        ivGameMode = findViewById(R.id.iv_game_mode);
+        tvGameMode = findViewById(R.id.tv_game_mode);
         swInEar = findViewById(R.id.sw_in_ear);
-        swSmartWearTrans = findViewById(R.id.sw_smart_wear_trans);
-        swCaselessOffMode = findViewById(R.id.sw_caseless_off_mode);
+        tileSmartWearTrans = findViewById(R.id.tile_smart_wear_trans);
+        ivSmartWearTrans = findViewById(R.id.iv_smart_wear_trans);
+        tvSmartWearTrans = findViewById(R.id.tv_smart_wear_trans);
         rowPromptVolume = findViewById(R.id.row_prompt_volume);
         tvPromptVolVal = findViewById(R.id.tv_prompt_vol_val);
         rowAutoPowerOff = findViewById(R.id.row_auto_power_off);
         tvAutoPowerOffVal = findViewById(R.id.tv_auto_power_off_val);
         btnFactoryReset = findViewById(R.id.btn_factory_reset);
-        swHelmetMode = findViewById(R.id.sw_helmet_mode);
-        swHelmetModeGestures = findViewById(R.id.sw_helmet_mode_gestures);
-        swWindNoise = findViewById(R.id.sw_wind_noise);
-        swVocalEnhance = findViewById(R.id.sw_vocal_enhance);
-        swShowNotification = findViewById(R.id.sw_show_notification);
-        swSuppressGoogle = findViewById(R.id.sw_suppress_google);
+        tileShowNotification = findViewById(R.id.tile_show_notification);
+        ivShowNotification = findViewById(R.id.iv_show_notification);
+        tvShowNotification = findViewById(R.id.tv_show_notification);
+        tvShowNotifDesc = findViewById(R.id.tv_show_notif_desc);
+        tileSuppressGoogle = findViewById(R.id.tile_suppress_google);
+        ivSuppressGoogle = findViewById(R.id.iv_suppress_google);
+        tvSuppressGoogle = findViewById(R.id.tv_suppress_google);
         tvSuppressGoogleDesc = findViewById(R.id.tv_suppress_google_desc);
         updateNotificationListenerUi();
         btnReconnect = findViewById(R.id.btn_reconnect);
@@ -568,24 +650,39 @@ public class MainActivity extends Activity implements BudsState.Listener {
         llFormSound = findViewById(R.id.ll_form_sound);
         llFormDevices = findViewById(R.id.ll_form_devices);
         llFormGestures = findViewById(R.id.ll_form_gestures);
-        llFormSettings = findViewById(R.id.ll_form_settings);
+        llFormMore = findViewById(R.id.ll_form_more);
+
+        llBottomNav = findViewById(R.id.ll_bottom_nav);
+        navTabHome = findViewById(R.id.nav_tab_home);
+        navTabSound = findViewById(R.id.nav_tab_sound);
+        navTabGestures = findViewById(R.id.nav_tab_gestures);
+        navTabMore = findViewById(R.id.nav_tab_more);
+        navPillHome = findViewById(R.id.nav_pill_home);
+        navPillSound = findViewById(R.id.nav_pill_sound);
+        navPillGestures = findViewById(R.id.nav_pill_gestures);
+        navPillMore = findViewById(R.id.nav_pill_more);
+        navIconHome = findViewById(R.id.nav_icon_home);
+        navIconSound = findViewById(R.id.nav_icon_sound);
+        navIconGestures = findViewById(R.id.nav_icon_gestures);
+        navIconMore = findViewById(R.id.nav_icon_more);
+        navLabelHome = findViewById(R.id.nav_label_home);
+        navLabelSound = findViewById(R.id.nav_label_sound);
+        navLabelGestures = findViewById(R.id.nav_label_gestures);
+        navLabelMore = findViewById(R.id.nav_label_more);
+        updateBottomNavUi(FORM_MAIN);
         tvInfoFirmware = findViewById(R.id.tv_info_firmware);
         tvInfoHardware = findViewById(R.id.tv_info_hardware);
         TextView tvInfoAppVersion = findViewById(R.id.tv_info_app_version);
         if (tvInfoAppVersion != null) {
             try {
                 String verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-                tvInfoAppVersion.setText("v" + verName + " (Production)");
+                tvInfoAppVersion.setText("v" + verName);
             } catch (Exception ignored) {}
         }
 
         View btnCheckUpdate = findViewById(R.id.btn_check_update);
         if (btnCheckUpdate != null) {
             btnCheckUpdate.setOnClickListener(v -> AppUpdater.checkForUpdate(MainActivity.this, true));
-        }
-        View btnCheckUpdateAction = findViewById(R.id.btn_check_update_action);
-        if (btnCheckUpdateAction != null) {
-            btnCheckUpdateAction.setOnClickListener(v -> AppUpdater.checkForUpdate(MainActivity.this, true));
         }
 
         // Silent check for releases after UI settles
@@ -595,17 +692,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
             }
         }, 3500);
 
-        cardNavSound = findViewById(R.id.card_nav_sound);
-        cardNavDevices = findViewById(R.id.card_nav_devices);
-        cardNavGestures = findViewById(R.id.card_nav_gestures);
-        cardNavSettings = findViewById(R.id.card_nav_settings);
-
         btnBackSound = findViewById(R.id.btn_back_sound);
         btnBackDevices = findViewById(R.id.btn_back_devices);
         btnBackGestures = findViewById(R.id.btn_back_gestures);
-        btnBackSettings = findViewById(R.id.btn_back_settings);
 
-        tvDeviceNavSubtitle = findViewById(R.id.tv_device_nav_subtitle);
         rowOpenEqMode = findViewById(R.id.row_open_eq_mode);
         tvSoundEqSubtitle = findViewById(R.id.tv_sound_eq_subtitle);
 
@@ -615,16 +705,25 @@ public class MainActivity extends Activity implements BudsState.Listener {
         rowEqDeepBass = findViewById(R.id.row_eq_deep_bass);
         rowEqCustom1 = findViewById(R.id.row_open_eq_mode);
 
-        ivRadioSerenade = findViewById(R.id.iv_radio_serenade);
-        ivRadioOriginal = findViewById(R.id.iv_radio_original);
-        ivRadioClearBass = findViewById(R.id.iv_radio_clear_bass);
-        ivRadioDeepBass = findViewById(R.id.iv_radio_deep_bass);
+        tvEqSerenade = findViewById(R.id.tv_eq_serenade);
+        tvEqOriginal = findViewById(R.id.tv_eq_original);
+        tvEqClearBass = findViewById(R.id.tv_eq_clear_bass);
+        tvEqDeepBass = findViewById(R.id.tv_eq_deep_bass);
+        tvEqCustom = findViewById(R.id.tv_eq_custom);
         ivRadioCustom1 = findViewById(R.id.iv_radio_custom1);
 
-        swSpatialAudio = findViewById(R.id.sw_spatial_audio);
-        swDynamicBass = findViewById(R.id.sw_dynamic_bass);
-        swHiRes = findViewById(R.id.sw_hi_res);
-        swHighVolumeBoost = findViewById(R.id.sw_high_volume_boost);
+        tileEnhSpatial = findViewById(R.id.tile_enh_spatial);
+        ivEnhSpatial = findViewById(R.id.iv_enh_spatial);
+        tvEnhSpatial = findViewById(R.id.tv_enh_spatial);
+        tileEnhHires = findViewById(R.id.tile_enh_hires);
+        ivEnhHires = findViewById(R.id.iv_enh_hires);
+        tvEnhHires = findViewById(R.id.tv_enh_hires);
+        tileEnhDynamicBass = findViewById(R.id.tile_enh_dynamic_bass);
+        ivEnhDynamicBass = findViewById(R.id.iv_enh_dynamic_bass);
+        tvEnhDynamicBass = findViewById(R.id.tv_enh_dynamic_bass);
+        tileEnhVolBoost = findViewById(R.id.tile_enh_vol_boost);
+        ivEnhVolBoost = findViewById(R.id.iv_enh_vol_boost);
+        tvEnhVolBoost = findViewById(R.id.tv_enh_vol_boost);
 
         llDynamicSliders = findViewById(R.id.ll_dynamic_sliders);
         sbDynLow = findViewById(R.id.sb_dyn_low);
@@ -634,7 +733,9 @@ public class MainActivity extends Activity implements BudsState.Listener {
         tvDynMedVal = findViewById(R.id.tv_dyn_med_val);
         tvDynHighVal = findViewById(R.id.tv_dyn_high_val);
 
-        swAutoAnswer = findViewById(R.id.sw_auto_answer);
+        tileAutoAnswer = findViewById(R.id.tile_auto_answer);
+        ivAutoAnswer = findViewById(R.id.iv_auto_answer);
+        tvAutoAnswer = findViewById(R.id.tv_auto_answer);
         tvSpatialModeLabel = findViewById(R.id.tv_spatial_mode_label);
 
         llCustomEqPanel = findViewById(R.id.ll_custom_eq_panel);
@@ -643,27 +744,15 @@ public class MainActivity extends Activity implements BudsState.Listener {
         btnApplyCustomEq = findViewById(R.id.btn_apply_custom_eq);
         btnResetCustomEq = findViewById(R.id.btn_reset_custom_eq);
 
-        cbCycleAnc = findViewById(R.id.cb_cycle_anc);
-        cbCycleTrans = findViewById(R.id.cb_cycle_trans);
-        cbCycleOff = findViewById(R.id.cb_cycle_off);
-
-        // Collapsible Cards
-        llHeaderNoiseControl = findViewById(R.id.ll_header_noise_control);
-        llBodyNoiseControl = findViewById(R.id.ll_body_noise_control);
-        ivChevronNoiseControl = findViewById(R.id.iv_chevron_noise_control);
-        tvHeaderNoiseSummary = findViewById(R.id.tv_header_noise_summary);
-
-        llHeaderSmartFeatures = findViewById(R.id.ll_header_smart_features);
-        llBodySmartFeatures = findViewById(R.id.ll_body_smart_features);
-        ivChevronSmartFeatures = findViewById(R.id.iv_chevron_smart_features);
-        tvHeaderSmartSummary = findViewById(R.id.tv_header_smart_summary);
-
-        SharedPreferences sp = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
-        boolean noiseCollapsed = sp.getBoolean("pref_collapse_noise_control", true);
-        setSectionExpanded(llBodyNoiseControl, ivChevronNoiseControl, !noiseCollapsed);
-
-        boolean smartCollapsed = sp.getBoolean("pref_collapse_smart_features", true);
-        setSectionExpanded(llBodySmartFeatures, ivChevronSmartFeatures, !smartCollapsed);
+        tileCycleAnc = findViewById(R.id.tile_cycle_anc);
+        ivCycleAnc = findViewById(R.id.iv_cycle_anc);
+        tvCycleAnc = findViewById(R.id.tv_cycle_anc);
+        tileCycleTrans = findViewById(R.id.tile_cycle_trans);
+        ivCycleTrans = findViewById(R.id.iv_cycle_trans);
+        tvCycleTrans = findViewById(R.id.tv_cycle_trans);
+        tileCycleOff = findViewById(R.id.tile_cycle_off);
+        ivCycleOff = findViewById(R.id.iv_cycle_off);
+        tvCycleOff = findViewById(R.id.tv_cycle_off);
 
         // Quick Access Card
         btnQuickManageDevices = findViewById(R.id.btn_quick_manage_devices);
@@ -674,17 +763,13 @@ public class MainActivity extends Activity implements BudsState.Listener {
         tvQuickRideSubtitle = findViewById(R.id.tv_quick_ride_subtitle);
         swQuickRideMode = findViewById(R.id.sw_quick_ride_mode);
 
-        updateAncUi(8);
-    }
+        btnQuickCaselessMode = findViewById(R.id.btn_quick_caseless_mode);
+        ivQuickCaselessIcon = findViewById(R.id.iv_quick_caseless_icon);
+        tvQuickCaselessTitle = findViewById(R.id.tv_quick_caseless_title);
+        tvQuickCaselessSubtitle = findViewById(R.id.tv_quick_caseless_subtitle);
+        swQuickCaselessMode = findViewById(R.id.sw_quick_caseless_mode);
 
-    private ArrayAdapter<GestureOption> createGestureAdapter() {
-        ArrayAdapter<GestureOption> adapter = new ArrayAdapter<>(
-                this,
-                R.layout.item_gesture_spinner,
-                new ArrayList<>(mGestureOptions)
-        );
-        adapter.setDropDownViewResource(R.layout.item_gesture_dropdown);
-        return adapter;
+        updateAncUi(8);
     }
 
     private void setupGestureOptions() {
@@ -697,79 +782,72 @@ public class MainActivity extends Activity implements BudsState.Listener {
         mGestureOptions.add(new GestureOption(13, "Switch Device"));
         mGestureOptions.add(new GestureOption(17, "Game Mode"));
         mGestureOptions.add(new GestureOption(0, "None (Disabled)"));
-
-        if (spLeftSingle != null) spLeftSingle.setAdapter(createGestureAdapter());
-        spLeftDouble.setAdapter(createGestureAdapter());
-        spLeftTriple.setAdapter(createGestureAdapter());
-        if (spLeftHold != null) spLeftHold.setAdapter(createGestureAdapter());
-        if (spRightSingle != null) spRightSingle.setAdapter(createGestureAdapter());
-        spRightDouble.setAdapter(createGestureAdapter());
-        spRightTriple.setAdapter(createGestureAdapter());
-        if (spRightHold != null) spRightHold.setAdapter(createGestureAdapter());
-
-        setupGestureSpinnerListeners();
+        updateGestureSegmentUi();
     }
 
-    private interface GestureSelectCallback {
-        void onSelected(GestureOption opt);
+    private String getGestureOptionName(int functionId) {
+        for (GestureOption opt : mGestureOptions) {
+            if (opt.id == functionId) return opt.name;
+        }
+        return "None (Disabled)";
     }
 
-    private class SimpleSpinnerListener implements AdapterView.OnItemSelectedListener {
-        private final GestureSelectCallback callback;
-        private int lastPosition = -1;
+    private void updateGestureSegmentUi() {
+        boolean leftActive = (mGestureEar == 1);
+        int activeCol = getColor(R.color.primary);
+        int dimCol = getColor(R.color.text_dim);
+        if (tabGestureLeft != null) tabGestureLeft.setBackgroundResource(leftActive ? R.drawable.bg_tile_selected : 0);
+        if (ivGestureLeftTab != null) ivGestureLeftTab.setColorFilter(leftActive ? activeCol : dimCol);
+        if (tvGestureLeftTab != null) tvGestureLeftTab.setTextColor(leftActive ? activeCol : dimCol);
 
-        SimpleSpinnerListener(GestureSelectCallback callback) {
-            this.callback = callback;
-        }
-
-        @Override
-        public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-            if (mUpdatingSpinnersFromState) return;
-            if (position == lastPosition) return;
-            lastPosition = position;
-            GestureOption opt = (GestureOption) parent.getItemAtPosition(position);
-            if (opt != null) {
-                callback.onSelected(opt);
-            }
-        }
-
-        @Override
-        public void onNothingSelected(AdapterView<?> parent) {}
+        if (tabGestureRight != null) tabGestureRight.setBackgroundResource(!leftActive ? R.drawable.bg_tile_selected : 0);
+        if (ivGestureRightTab != null) ivGestureRightTab.setColorFilter(!leftActive ? activeCol : dimCol);
+        if (tvGestureRightTab != null) tvGestureRightTab.setTextColor(!leftActive ? activeCol : dimCol);
     }
 
-    private void setupGestureSpinnerListeners() {
-        if (spLeftSingle != null) {
-            spLeftSingle.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-                if (mService != null) mService.setGesture(1, 1, opt.id);
-            }));
+    private void showGesturePickerDialog(final int ear, final int action, String actionTitle) {
+        if (mService == null) {
+            Toast.makeText(this, "Connect to earbuds first", Toast.LENGTH_SHORT).show();
+            return;
         }
-        spLeftDouble.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-            if (mService != null) mService.setGesture(1, 2, opt.id);
-        }));
-        spLeftTriple.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-            if (mService != null) mService.setGesture(1, 3, opt.id);
-        }));
-        if (spLeftHold != null) {
-            spLeftHold.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-                if (mService != null) mService.setGesture(1, 4, opt.id);
-            }));
+        BudsState st = mService.getState();
+        if (st.isHelmetMode || st.inCaselessStandby) {
+            Toast.makeText(this, "Unlock Ride / Pocket Off Mode first", Toast.LENGTH_SHORT).show();
+            return;
         }
-        if (spRightSingle != null) {
-            spRightSingle.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-                if (mService != null) mService.setGesture(2, 1, opt.id);
-            }));
+        int currentFn = 0;
+        if (ear == 1) {
+            if (action == 1) currentFn = st.gestureLeftSingle;
+            else if (action == 2) currentFn = st.gestureLeftDouble;
+            else if (action == 3) currentFn = st.gestureLeftTriple;
+            else if (action == 4) currentFn = st.gestureLeftHold;
+        } else {
+            if (action == 1) currentFn = st.gestureRightSingle;
+            else if (action == 2) currentFn = st.gestureRightDouble;
+            else if (action == 3) currentFn = st.gestureRightTriple;
+            else if (action == 4) currentFn = st.gestureRightHold;
         }
-        spRightDouble.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-            if (mService != null) mService.setGesture(2, 2, opt.id);
-        }));
-        spRightTriple.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-            if (mService != null) mService.setGesture(2, 3, opt.id);
-        }));
-        if (spRightHold != null) {
-            spRightHold.setOnItemSelectedListener(new SimpleSpinnerListener((opt) -> {
-                if (mService != null) mService.setGesture(2, 4, opt.id);
-            }));
+
+        String[] names = new String[mGestureOptions.size()];
+        int checked = 0;
+        for (int i = 0; i < mGestureOptions.size(); i++) {
+            names[i] = mGestureOptions.get(i).name;
+            if (mGestureOptions.get(i).id == currentFn) checked = i;
         }
+
+        String earTitle = (ear == 1) ? "Left Earbud" : "Right Earbud";
+        new AlertDialog.Builder(this)
+            .setTitle(earTitle + " • " + actionTitle)
+            .setSingleChoiceItems(names, checked, (d, which) -> {
+                GestureOption picked = mGestureOptions.get(which);
+                if (mService != null) {
+                    mService.setGesture(ear, action, picked.id);
+                    Toast.makeText(this, actionTitle + ": " + picked.name, Toast.LENGTH_SHORT).show();
+                }
+                d.dismiss();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
     }
 
     private void setupListeners() {
@@ -785,51 +863,23 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         if (btnResync != null) btnResync.setOnClickListener(v -> {
             if (mService != null && mService.getState().connState == BudsState.ConnState.CONNECTED) {
+                btnResync.animate().rotationBy(360f).setDuration(450).start();
                 mService.resyncBuds();
                 Toast.makeText(this, "Re-syncing audio & earbuds settings...", Toast.LENGTH_SHORT).show();
             }
         });
 
 
-        // Form Navigation
-        if (cardNavSound != null) cardNavSound.setOnClickListener(v -> showForm(FORM_SOUND));
-        if (cardNavDevices != null) cardNavDevices.setOnClickListener(v -> {
-            showForm(FORM_DEVICES);
-            if (mService != null) mService.queryConnectedDevices();
-        });
-        if (cardNavGestures != null) cardNavGestures.setOnClickListener(v -> showForm(FORM_GESTURES));
-        if (cardNavSettings != null) cardNavSettings.setOnClickListener(v -> showForm(FORM_SETTINGS));
+        // Bottom Tab Navigation & Sub-Page Back
+        if (navTabHome != null) navTabHome.setOnClickListener(v -> showForm(FORM_MAIN));
+        if (navTabSound != null) navTabSound.setOnClickListener(v -> showForm(FORM_SOUND));
+        if (navTabGestures != null) navTabGestures.setOnClickListener(v -> showForm(FORM_GESTURES));
+        if (navTabMore != null) navTabMore.setOnClickListener(v -> showForm(FORM_MORE));
 
         View.OnClickListener backToMain = v -> showForm(FORM_MAIN);
         if (btnBackSound != null) btnBackSound.setOnClickListener(backToMain);
         if (btnBackDevices != null) btnBackDevices.setOnClickListener(backToMain);
         if (btnBackGestures != null) btnBackGestures.setOnClickListener(backToMain);
-        if (btnBackSettings != null) btnBackSettings.setOnClickListener(backToMain);
-
-        // Collapsible Section Listeners
-        if (llHeaderNoiseControl != null) {
-            llHeaderNoiseControl.setOnClickListener(v -> {
-                boolean isExpanded = (llBodyNoiseControl != null && llBodyNoiseControl.getVisibility() == View.VISIBLE);
-                boolean newExpanded = !isExpanded;
-                setSectionExpanded(llBodyNoiseControl, ivChevronNoiseControl, newExpanded);
-                getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("pref_collapse_noise_control", !newExpanded)
-                    .apply();
-            });
-        }
-
-        if (llHeaderSmartFeatures != null) {
-            llHeaderSmartFeatures.setOnClickListener(v -> {
-                boolean isExpanded = (llBodySmartFeatures != null && llBodySmartFeatures.getVisibility() == View.VISIBLE);
-                boolean newExpanded = !isExpanded;
-                setSectionExpanded(llBodySmartFeatures, ivChevronSmartFeatures, newExpanded);
-                getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("pref_collapse_smart_features", !newExpanded)
-                    .apply();
-            });
-        }
 
         // Quick Access Listeners
         if (btnQuickManageDevices != null) {
@@ -851,6 +901,18 @@ public class MainActivity extends Activity implements BudsState.Listener {
             });
         }
 
+        if (btnQuickCaselessMode != null) {
+            btnQuickCaselessMode.setOnClickListener(v -> {
+                if (mService != null) {
+                    boolean target = !mService.getState().caselessOffMode;
+                    mService.setCaselessOffMode(target);
+                    Toast.makeText(this, target
+                        ? "Caseless Off Mode ON (Auto Power-Off kept at Never)"
+                        : "Caseless Off Mode disabled", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
         // ANC Modes
         if (llAncBtnCancel != null) llAncBtnCancel.setOnClickListener(v -> {
             if (mService != null) mService.setAncMode(8);
@@ -864,13 +926,30 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         if (rowAncLevel != null) rowAncLevel.setOnClickListener(v -> showAncLevelDialog());
 
-        // Noise Control Cycling
-        android.widget.CompoundButton.OnCheckedChangeListener cycleListener = (btn, checked) -> {
-            if (btn.isPressed()) updateAncHoldCycleFromUi();
-        };
-        if (cbCycleAnc != null) cbCycleAnc.setOnCheckedChangeListener(cycleListener);
-        if (cbCycleTrans != null) cbCycleTrans.setOnCheckedChangeListener(cycleListener);
-        if (cbCycleOff != null) cbCycleOff.setOnCheckedChangeListener(cycleListener);
+        // Noise Control Cycling Visual Tiles (bit 0: Off=1, bit 1: Trans=2, bit 3: ANC=8)
+        if (tileCycleAnc != null) tileCycleAnc.setOnClickListener(v -> toggleAncHoldCycleBit(8));
+        if (tileCycleTrans != null) tileCycleTrans.setOnClickListener(v -> toggleAncHoldCycleBit(2));
+        if (tileCycleOff != null) tileCycleOff.setOnClickListener(v -> toggleAncHoldCycleBit(1));
+
+        // Segmented Left/Right Earbud & Instant Gesture Picker Rows
+        if (tabGestureLeft != null) {
+            tabGestureLeft.setOnClickListener(v -> {
+                mGestureEar = 1;
+                updateGestureSegmentUi();
+                if (mService != null) updateGestureRowsUi(mService.getState());
+            });
+        }
+        if (tabGestureRight != null) {
+            tabGestureRight.setOnClickListener(v -> {
+                mGestureEar = 2;
+                updateGestureSegmentUi();
+                if (mService != null) updateGestureRowsUi(mService.getState());
+            });
+        }
+        if (rowGestureSingle != null) rowGestureSingle.setOnClickListener(v -> showGesturePickerDialog(mGestureEar, 1, "Single tap"));
+        if (rowGestureDouble != null) rowGestureDouble.setOnClickListener(v -> showGesturePickerDialog(mGestureEar, 2, "Double tap"));
+        if (rowGestureTriple != null) rowGestureTriple.setOnClickListener(v -> showGesturePickerDialog(mGestureEar, 3, "Triple tap"));
+        if (rowGestureHold != null) rowGestureHold.setOnClickListener(v -> showGesturePickerDialog(mGestureEar, 4, "Touch & hold"));
 
         // EQ Presets
         if (rowEqSerenade != null) rowEqSerenade.setOnClickListener(v -> { if (mService != null) mService.setEqPreset(2); });
@@ -915,64 +994,55 @@ public class MainActivity extends Activity implements BudsState.Listener {
             Toast.makeText(this, "Reset to Flat (0dB)", Toast.LENGTH_SHORT).show();
         });
 
-        // Feature Switches (Protected by isPressed to prevent echo feedback)
-        if (swAutoAnswer != null) swAutoAnswer.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_AUTO_ANSWER, checked ? 1 : 0);
+        // Feature Tiles & Switches
+        if (tileAutoAnswer != null) tileAutoAnswer.setOnClickListener(v -> {
+            if (mService != null) mService.setFeature(RealmeProtocol.FEAT_AUTO_ANSWER, mService.getState().autoAnswer ? 0 : 1);
         });
         if (swInEar != null) swInEar.setOnCheckedChangeListener((btn, checked) -> {
             if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_IN_EAR, checked ? 1 : 0);
         });
-        if (swSmartWearTrans != null) swSmartWearTrans.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setSmartWearAutoTrans(checked);
-        });
-        if (swCaselessOffMode != null) swCaselessOffMode.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) {
-                mService.setCaselessOffMode(checked);
-                if (checked) {
-                    Toast.makeText(this, "Caseless Off Mode ON (Auto Power-Off kept at Never)", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this, "Caseless Off Mode disabled", Toast.LENGTH_SHORT).show();
-                }
-            }
+        if (tileSmartWearTrans != null) tileSmartWearTrans.setOnClickListener(v -> {
+            if (mService != null) mService.setSmartWearAutoTrans(!mService.getState().smartWearAutoTrans);
         });
         if (rowPromptVolume != null) rowPromptVolume.setOnClickListener(v -> showPromptVolumeDialog());
         if (rowAutoPowerOff != null) rowAutoPowerOff.setOnClickListener(v -> showAutoPowerOffDialog());
         if (btnFactoryReset != null) btnFactoryReset.setOnClickListener(v -> showFactoryResetDialog());
-        if (swGameMode != null) swGameMode.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_GAME_MODE, checked ? 1 : 0);
+        if (tileGameMode != null) tileGameMode.setOnClickListener(v -> {
+            if (mService != null) mService.setFeature(RealmeProtocol.FEAT_GAME_MODE, mService.getState().gameMode ? 0 : 1);
         });
-        if (swWindNoise != null) swWindNoise.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_WIND_NOISE, checked ? 1 : 0);
+        if (tileWindNoise != null) tileWindNoise.setOnClickListener(v -> {
+            if (mService != null) mService.setFeature(RealmeProtocol.FEAT_WIND_NOISE, mService.getState().windNoiseReduction ? 0 : 1);
         });
-        if (swVocalEnhance != null) swVocalEnhance.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_VOCAL_ENHANCE, checked ? 1 : 0);
+        if (tileVocalEnhance != null) tileVocalEnhance.setOnClickListener(v -> {
+            if (mService != null) mService.setFeature(RealmeProtocol.FEAT_VOCAL_ENHANCE, mService.getState().vocalEnhancement ? 0 : 1);
         });
-        if (swSpatialAudio != null) swSpatialAudio.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_SPATIAL_AUDIO, checked ? 1 : 0);
+        if (tileEnhSpatial != null) tileEnhSpatial.setOnClickListener(v -> {
+            if (mService != null) mService.setFeature(RealmeProtocol.FEAT_SPATIAL_AUDIO, mService.getState().spatialAudio ? 0 : 1);
         });
-        if (swHiRes != null) swHiRes.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_HI_RES, checked ? 1 : 0);
+        if (tileEnhHires != null) tileEnhHires.setOnClickListener(v -> {
+            if (mService != null) mService.setFeature(RealmeProtocol.FEAT_HI_RES, mService.getState().hiResAudio ? 0 : 1);
         });
         if (swGoldenSound != null) swGoldenSound.setOnCheckedChangeListener((btn, checked) -> {
             if (btn.isPressed() && mService != null) mService.setFeature(RealmeProtocol.FEAT_GOLDEN_SOUND, checked ? 1 : 0);
         });
         if (btnCalibrateGoldenSound != null) btnCalibrateGoldenSound.setOnClickListener(v -> showGoldenHearingTestDialog());
         if (rowGoldenSound != null) rowGoldenSound.setOnClickListener(v -> showGoldenHearingTestDialog());
-        if (swHighVolumeBoost != null) swHighVolumeBoost.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) mService.setHighVolumeBoost(checked);
+        if (tileEnhVolBoost != null) tileEnhVolBoost.setOnClickListener(v -> {
+            if (mService != null) mService.setHighVolumeBoost(!mService.getState().highVolumeBoost);
         });
-        if (swShowNotification != null) {
-            swShowNotification.setOnCheckedChangeListener((btn, checked) -> {
-                if (btn.isPressed() && mService != null) {
-                    mService.setShowNotification(checked);
+        if (tileShowNotification != null) {
+            tileShowNotification.setOnClickListener(v -> {
+                if (mService != null) {
+                    boolean next = !mService.isShowNotification();
+                    mService.setShowNotification(next);
+                    updateShowNotificationUi(next);
                 }
             });
         }
-        if (swSuppressGoogle != null) {
-            swSuppressGoogle.setOnClickListener(v -> {
+        if (tileSuppressGoogle != null) {
+            tileSuppressGoogle.setOnClickListener(v -> {
                 boolean granted = AirBudsNotificationListener.isPermissionGranted(this);
                 if (!granted) {
-                    swSuppressGoogle.setChecked(false);
                     try {
                         startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                         Toast.makeText(this, "Enable 'AirBuds Notification Controller'", Toast.LENGTH_LONG).show();
@@ -980,10 +1050,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
                         Toast.makeText(this, "Open Settings -> Apps -> Special app access -> Notification access", Toast.LENGTH_LONG).show();
                     }
                 } else {
-                    boolean enable = swSuppressGoogle.isChecked();
+                    boolean current = getSharedPreferences("airbridge_prefs", Context.MODE_PRIVATE)
+                        .getBoolean("pref_suppress_google", true);
                     getSharedPreferences("airbridge_prefs", Context.MODE_PRIVATE)
                         .edit()
-                        .putBoolean("pref_suppress_google", enable)
+                        .putBoolean("pref_suppress_google", !current)
                         .apply();
                     updateNotificationListenerUi();
                 }
@@ -994,10 +1065,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
         });
 
         // Dynamic Bass
-        if (swDynamicBass != null) swDynamicBass.setOnCheckedChangeListener((btn, checked) -> {
-            if (btn.isPressed() && mService != null) {
+        if (tileEnhDynamicBass != null) tileEnhDynamicBass.setOnClickListener(v -> {
+            if (mService != null) {
+                boolean next = !mService.getState().dynamicBass;
                 int level = (sbDynMed != null) ? sbDynMed.getProgress() + 1 : 3;
-                mService.setDynamicBass(checked, level);
+                mService.setDynamicBass(next, level);
             }
         });
 
@@ -1012,13 +1084,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
                 if (mService != null) {
-                    mService.setDynamicBass(swDynamicBass != null && swDynamicBass.isChecked(), seekBar.getProgress() + 1);
+                    mService.setDynamicBass(mService.getState().dynamicBass, seekBar.getProgress() + 1);
                 }
             }
         });
-
-        // Gestures Apply Button
-        if (btnApplyTouch != null) btnApplyTouch.setOnClickListener(v -> applyTouchSettings());
 
         // Multipoint Refresh
         if (btnRefreshDevices != null) btnRefreshDevices.setOnClickListener(v -> {
@@ -1032,69 +1101,33 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (btnRingBuds != null) btnRingBuds.setOnClickListener(v -> toggleRingBuds());
         if (btnFitTest != null) btnFitTest.setOnClickListener(v -> showFitTestDialog());
         if (btnPersonalAnc != null) btnPersonalAnc.setOnClickListener(v -> showPersonalAncDialog());
-
-        // Helmet / Ride Mode Switches
-        android.widget.CompoundButton.OnCheckedChangeListener helmetListener = (btn, checked) -> {
-            if (btn.isPressed() && mService != null) {
-                mService.setHelmetMode(checked);
-                if (checked) {
-                    Toast.makeText(this, "Helmet Mode active: Touch & wear sensors locked", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this, "Helmet Mode disabled: Gestures restored", Toast.LENGTH_SHORT).show();
-                }
-            }
-        };
-        if (swHelmetMode != null) swHelmetMode.setOnCheckedChangeListener(helmetListener);
-        if (swHelmetModeGestures != null) swHelmetModeGestures.setOnCheckedChangeListener(helmetListener);
     }
 
-    private void updateAncHoldCycleFromUi() {
-        boolean anc = cbCycleAnc != null && cbCycleAnc.isChecked();
-        boolean trans = cbCycleTrans != null && cbCycleTrans.isChecked();
-        boolean off = cbCycleOff != null && cbCycleOff.isChecked();
-
-        int selectedCount = (anc ? 1 : 0) + (trans ? 1 : 0) + (off ? 1 : 0);
-        if (selectedCount < 2) {
+    private void toggleAncHoldCycleBit(int bit) {
+        if (mService == null) return;
+        int currentMask = mService.getState().ancHoldCycleMask;
+        int newMask = currentMask ^ bit;
+        int count = ((newMask & 8) != 0 ? 1 : 0) + ((newMask & 2) != 0 ? 1 : 0) + ((newMask & 1) != 0 ? 1 : 0);
+        if (count < 2) {
             Toast.makeText(this, "Select at least 2 modes for cycling", Toast.LENGTH_SHORT).show();
-            if (!anc && !trans) cbCycleAnc.setChecked(true);
-            else if (!trans) cbCycleTrans.setChecked(true);
-            else cbCycleAnc.setChecked(true);
             return;
         }
-
-        // Air 8 hardware bitmask: bit 0: Off (1), bit 1: Transparency (2), bit 3: ANC (8)
-        int mask = (off ? 1 : 0) | (trans ? 2 : 0) | (anc ? 8 : 0);
-        if (mService != null) {
-            mService.setAncHoldCycle(mask);
-            Toast.makeText(this, "Cycling modes updated on earbuds", Toast.LENGTH_SHORT).show();
-        }
+        mService.setAncHoldCycle(newMask);
+        updateCycleTilesUi(newMask);
+        Toast.makeText(this, "Cycling modes updated", Toast.LENGTH_SHORT).show();
     }
 
+    private void updateCycleTilesUi(int mask) {
+        updateSingleCycleTile(tileCycleAnc, ivCycleAnc, tvCycleAnc, (mask & 8) != 0);
+        updateSingleCycleTile(tileCycleTrans, ivCycleTrans, tvCycleTrans, (mask & 2) != 0);
+        updateSingleCycleTile(tileCycleOff, ivCycleOff, tvCycleOff, (mask & 1) != 0);
+    }
 
-    private void applyTouchSettings() {
-        if (mService == null) return;
-        GestureOption ls = spLeftSingle != null ? (GestureOption) spLeftSingle.getSelectedItem() : null;
-        GestureOption ld = (GestureOption) spLeftDouble.getSelectedItem();
-        GestureOption lt = (GestureOption) spLeftTriple.getSelectedItem();
-        GestureOption lh = spLeftHold != null ? (GestureOption) spLeftHold.getSelectedItem() : null;
-        GestureOption rs = spRightSingle != null ? (GestureOption) spRightSingle.getSelectedItem() : null;
-        GestureOption rd = (GestureOption) spRightDouble.getSelectedItem();
-        GestureOption rt = (GestureOption) spRightTriple.getSelectedItem();
-        GestureOption rh = spRightHold != null ? (GestureOption) spRightHold.getSelectedItem() : null;
-
-        int lsId = ls != null ? ls.id : 1;
-        int ldId = ld != null ? ld.id : 1;
-        int ltId = lt != null ? lt.id : 6;
-        int lhId = lh != null ? lh.id : 8;
-        int rsId = rs != null ? rs.id : 1;
-        int rdId = rd != null ? rd.id : 1;
-        int rtId = rt != null ? rt.id : 6;
-        int rhId = rh != null ? rh.id : 8;
-
-        // Use atomic bulk write packet (0x0401) to update all slots in EEPROM at once
-        mService.setGesturesBulk(lsId, ldId, ltId, lhId, rsId, rdId, rtId, rhId);
-
-        Toast.makeText(this, "Touch controls saved to earbuds", Toast.LENGTH_SHORT).show();
+    private void updateSingleCycleTile(View tile, ImageView icon, TextView label, boolean active) {
+        int col = getColor(active ? R.color.primary : R.color.text_dim);
+        if (tile != null) tile.setBackgroundResource(active ? R.drawable.bg_tile_selected : R.drawable.bg_tile_unselected);
+        if (icon != null) icon.setColorFilter(col);
+        if (label != null) label.setTextColor(col);
     }
 
     // ------------------------------------------------------------------------
@@ -1181,7 +1214,8 @@ public class MainActivity extends Activity implements BudsState.Listener {
             ivChargeRight.setVisibility(state.chargingRight ? View.VISIBLE : View.GONE);
         }
         if (tvBatteryCase != null) {
-            tvBatteryCase.setText(state.batteryCase >= 0 ? state.batteryCase + "%" : "--");
+            boolean caseOfflineZero = (state.batteryCase == 0 && (state.wearCase == 4 || state.wearCase < 0));
+            tvBatteryCase.setText((state.batteryCase >= 0 && !caseOfflineZero) ? state.batteryCase + "%" : "--");
         }
         if (ivChargeCase != null) {
             ivChargeCase.setVisibility(state.chargingCase ? View.VISIBLE : View.GONE);
@@ -1191,7 +1225,9 @@ public class MainActivity extends Activity implements BudsState.Listener {
         updateWearStatus(tvLeftWearStatus, state.wearLeft);
         updateWearStatus(tvRightWearStatus, state.wearRight);
         if (tvCaseWearStatus != null) {
-            tvCaseWearStatus.setText(state.wearCase == 4 ? "Docked" : "Active");
+            boolean caseConnected = (state.wearCase >= 0 && (state.wearCase & 0x04) == 0);
+            tvCaseWearStatus.setText(caseConnected ? "Active" : "Offline");
+            tvCaseWearStatus.setTextColor(getColor(caseConnected ? R.color.primary : R.color.text_dim));
             tvCaseWearStatus.setVisibility(View.VISIBLE);
         }
 
@@ -1217,13 +1253,11 @@ public class MainActivity extends Activity implements BudsState.Listener {
                 case 2: lvlName = "Mild"; break;
                 default: lvlName = "Level " + state.ancLevel; break;
             }
-            tvAncLevelVal.setText(lvlName + "  ›");
+            tvAncLevelVal.setText(lvlName);
         }
 
-        // Noise Control Cycling Checkboxes (Air 8 hardware: Off=1, Trans=2, ANC=8)
-        if (cbCycleOff != null) cbCycleOff.setChecked((state.ancHoldCycleMask & 1) != 0);
-        if (cbCycleTrans != null) cbCycleTrans.setChecked((state.ancHoldCycleMask & 2) != 0);
-        if (cbCycleAnc != null) cbCycleAnc.setChecked((state.ancHoldCycleMask & 8) != 0);
+        // Noise Control Cycling Tiles (Air 8 hardware: Off=1, Trans=2, ANC=8)
+        updateCycleTilesUi(state.ancHoldCycleMask);
 
         // EQ Presets
         updateEqRadioUi(state.eqPreset);
@@ -1245,66 +1279,36 @@ public class MainActivity extends Activity implements BudsState.Listener {
             mEqGraphView.setGains(state.eqBands);
         }
 
-        // Feature Switches
-        if (swHelmetMode != null) swHelmetMode.setChecked(state.isHelmetMode);
-        if (swHelmetModeGestures != null) swHelmetModeGestures.setChecked(state.isHelmetMode);
-        if (swAutoAnswer != null) swAutoAnswer.setChecked(state.autoAnswer);
+        // Feature Tiles & Switches
+        updateEnhancementTileUi(tileAutoAnswer, ivAutoAnswer, tvAutoAnswer, state.autoAnswer);
         if (swInEar != null) swInEar.setChecked(state.inEarDetection);
-        if (swGameMode != null) swGameMode.setChecked(state.gameMode);
-        if (swDynamicBass != null) {
-            swDynamicBass.setChecked(state.dynamicBass);
-            if (llDynamicSliders != null) {
-                llDynamicSliders.setVisibility(state.dynamicBass ? View.VISIBLE : View.GONE);
-            }
+        updateEnhancementTileUi(tileGameMode, ivGameMode, tvGameMode, state.gameMode);
+        // Audio Enhancement Tiles
+        updateEnhancementTileUi(tileEnhSpatial, ivEnhSpatial, tvEnhSpatial, state.spatialAudio);
+        if (tvSpatialModeLabel != null) {
+            tvSpatialModeLabel.setText(state.spatialAudio ? "Active • Fixed 360°" : "360° surround");
+            tvSpatialModeLabel.setTextColor(getColor(state.spatialAudio ? R.color.primary : R.color.text_dim));
+        }
+        updateEnhancementTileUi(tileEnhHires, ivEnhHires, tvEnhHires, state.hiResAudio);
+        updateEnhancementTileUi(tileEnhDynamicBass, ivEnhDynamicBass, tvEnhDynamicBass, state.dynamicBass);
+        if (llDynamicSliders != null) {
+            llDynamicSliders.setVisibility(state.dynamicBass ? View.VISIBLE : View.GONE);
         }
         if (sbDynMed != null) sbDynMed.setProgress(Math.max(0, state.dynamicBassLevel - 1));
         if (tvDynMedVal != null) tvDynMedVal.setText(String.valueOf(state.dynamicBassLevel));
+        updateEnhancementTileUi(tileEnhVolBoost, ivEnhVolBoost, tvEnhVolBoost, state.highVolumeBoost);
 
-        if (swSpatialAudio != null) swSpatialAudio.setChecked(state.spatialAudio);
-        if (tvSpatialModeLabel != null) tvSpatialModeLabel.setVisibility(state.spatialAudio ? View.VISIBLE : View.GONE);
-        if (swWindNoise != null) swWindNoise.setChecked(state.windNoiseReduction);
-        if (swVocalEnhance != null) swVocalEnhance.setChecked(state.vocalEnhancement);
-        if (swHiRes != null) swHiRes.setChecked(state.hiResAudio);
+        updateEnhancementTileUi(tileWindNoise, ivWindNoise, tvWindNoise, state.windNoiseReduction);
+        updateEnhancementTileUi(tileVocalEnhance, ivVocalEnhance, tvVocalEnhance, state.vocalEnhancement);
         if (swGoldenSound != null) swGoldenSound.setChecked(state.goldenSound);
-        if (swHighVolumeBoost != null && !swHighVolumeBoost.isPressed()) {
-            swHighVolumeBoost.setChecked(state.highVolumeBoost);
-        }
         if (swMultiDevice != null) swMultiDevice.setChecked(state.dualDeviceEnabled);
-        if (swShowNotification != null && mService != null) swShowNotification.setChecked(mService.isShowNotification());
-        if (swSmartWearTrans != null && !swSmartWearTrans.isPressed()) {
-            swSmartWearTrans.setChecked(state.smartWearAutoTrans);
-        }
-        if (swCaselessOffMode != null && !swCaselessOffMode.isPressed()) {
-            swCaselessOffMode.setChecked(state.caselessOffMode);
-        }
+        if (mService != null) updateShowNotificationUi(mService.isShowNotification());
+        updateEnhancementTileUi(tileSmartWearTrans, ivSmartWearTrans, tvSmartWearTrans, state.smartWearAutoTrans);
         updatePromptVolText(state.promptVolume);
         updateAutoPowerOffText(state.autoPowerOffMinutes);
 
         // Multipoint Device List
         renderDeviceList(state.devices);
-
-        // Collapsible summaries
-        if (tvHeaderNoiseSummary != null) {
-            String ancDesc;
-            switch (state.ancMode) {
-                case 0: ancDesc = "ANC"; break;
-                case 1: ancDesc = "Transparency"; break;
-                case 2: ancDesc = "Off"; break;
-                default: ancDesc = "ANC"; break;
-            }
-            tvHeaderNoiseSummary.setText(ancDesc);
-        }
-
-        if (tvHeaderSmartSummary != null) {
-            int activeCount = 0;
-            if (state.isHelmetMode) activeCount++;
-            if (state.inEarDetection) activeCount++;
-            if (state.smartWearAutoTrans) activeCount++;
-            if (state.caselessOffMode) activeCount++;
-            if (state.gameMode) activeCount++;
-            if (state.autoAnswer) activeCount++;
-            tvHeaderSmartSummary.setText(activeCount + " active");
-        }
 
         // Quick Ride / Helmet Mode
         if (swQuickRideMode != null) {
@@ -1321,6 +1325,31 @@ public class MainActivity extends Activity implements BudsState.Listener {
                 ? "Ride Mode Active • Touch & in-ear sensors locked"
                 : "Locks touch & in-ear sensors to prevent accidental taps");
             tvQuickRideSubtitle.setTextColor(getColor(state.isHelmetMode ? R.color.warning : R.color.text_dim));
+        }
+
+        // Quick Caseless / Pocket Off Mode
+        if (swQuickCaselessMode != null) {
+            swQuickCaselessMode.setChecked(state.caselessOffMode);
+        }
+        if (ivQuickCaselessIcon != null) {
+            int tint = state.inCaselessStandby ? R.color.warning : (state.caselessOffMode ? R.color.primary : R.color.text_dim);
+            ivQuickCaselessIcon.setColorFilter(getColor(tint));
+        }
+        if (tvQuickCaselessTitle != null) {
+            int titleCol = state.inCaselessStandby ? R.color.warning : (state.caselessOffMode ? R.color.primary : R.color.text_main);
+            tvQuickCaselessTitle.setTextColor(getColor(titleCol));
+        }
+        if (tvQuickCaselessSubtitle != null) {
+            if (state.inCaselessStandby) {
+                tvQuickCaselessSubtitle.setText("Pocket Off Active • ANC Off & touch locked");
+                tvQuickCaselessSubtitle.setTextColor(getColor(R.color.warning));
+            } else if (state.caselessOffMode) {
+                tvQuickCaselessSubtitle.setText("Armed • Auto ANC Off & lock when both buds removed");
+                tvQuickCaselessSubtitle.setTextColor(getColor(R.color.primary));
+            } else {
+                tvQuickCaselessSubtitle.setText("Auto ANC Off & touch lock when removed; restores on wear");
+                tvQuickCaselessSubtitle.setTextColor(getColor(R.color.text_dim));
+            }
         }
 
         // Quick Device Switcher Chips
@@ -1340,25 +1369,28 @@ public class MainActivity extends Activity implements BudsState.Listener {
             }
             if (tvFitTestLeft != null) {
                 boolean goodL = (state.fitTestLeft == 0);
-                tvFitTestLeft.setText(goodL ? "Left: Good Seal ✓" : "Left: Adjust Earbud ⚠");
+                tvFitTestLeft.setText(goodL ? "Left: Good Seal" : "Left: Adjust Earbud");
                 tvFitTestLeft.setTextColor(getColor(goodL ? R.color.success : R.color.offline));
             }
             if (tvFitTestRight != null) {
                 boolean goodR = (state.fitTestRight == 0);
-                tvFitTestRight.setText(goodR ? "Right: Good Seal ✓" : "Right: Adjust Earbud ⚠");
+                tvFitTestRight.setText(goodR ? "Right: Good Seal" : "Right: Adjust Earbud");
                 tvFitTestRight.setTextColor(getColor(goodR ? R.color.success : R.color.offline));
             }
         }
 
-        // Personalized ANC Badge
+        // Personalized ANC status subtitle (concise for 3-column tool tile)
         if (tvPersonalAncBadge != null) {
             if (state.personalAncStored) {
-                tvPersonalAncBadge.setText("Calibrated ✓");
+                tvPersonalAncBadge.setText("Calibrated");
                 tvPersonalAncBadge.setTextColor(getColor(R.color.success));
             } else {
-                tvPersonalAncBadge.setText("Not calibrated");
+                tvPersonalAncBadge.setText("Setup");
                 tvPersonalAncBadge.setTextColor(getColor(R.color.text_dim));
             }
+        }
+        if (btnPersonalAnc != null) {
+            btnPersonalAnc.setBackgroundResource(state.personalAncStored ? R.drawable.bg_tile_selected : R.drawable.bg_tile_unselected);
         }
 
         // Personalized ANC Dialog update when test is running
@@ -1387,41 +1419,43 @@ public class MainActivity extends Activity implements BudsState.Listener {
         }
 
         // Gesture Controls State
-        boolean gesturesEnabled = !state.isHelmetMode && !state.inCaselessStandby;
-        if (spLeftSingle != null) spLeftSingle.setEnabled(gesturesEnabled);
-        if (spLeftDouble != null) spLeftDouble.setEnabled(gesturesEnabled);
-        if (spLeftTriple != null) spLeftTriple.setEnabled(gesturesEnabled);
-        if (spLeftHold != null) spLeftHold.setEnabled(gesturesEnabled);
-        if (spRightSingle != null) spRightSingle.setEnabled(gesturesEnabled);
-        if (spRightDouble != null) spRightDouble.setEnabled(gesturesEnabled);
-        if (spRightTriple != null) spRightTriple.setEnabled(gesturesEnabled);
-        if (spRightHold != null) spRightHold.setEnabled(gesturesEnabled);
-        if (btnApplyTouch != null) btnApplyTouch.setEnabled(gesturesEnabled);
-
-        // Gesture Spinners: sync initially, when lock mode changes, or when hardware table updates
-        if (!mGesturesInitialized || state.isHelmetMode != mLastHelmetMode || state.inCaselessStandby != mLastCaselessStandby || state.gestureVersion != mLastRenderedGestureVersion) {
-            mGesturesInitialized = true;
-            mLastHelmetMode = state.isHelmetMode;
-            mLastCaselessStandby = state.inCaselessStandby;
-            mLastRenderedGestureVersion = state.gestureVersion;
-            updateGestureSpinnersFromState(state);
-        }
+        updateGestureRowsUi(state);
     }
 
-    private void updateGestureSpinnersFromState(BudsState state) {
+    private void updateGestureRowsUi(BudsState state) {
         if (state == null) return;
-        mUpdatingSpinnersFromState = true;
-        try {
-            setSpinnerSelection(spLeftSingle, state.gestureLeftSingle);
-            setSpinnerSelection(spLeftDouble, state.gestureLeftDouble);
-            setSpinnerSelection(spLeftTriple, state.gestureLeftTriple);
-            setSpinnerSelection(spLeftHold, state.gestureLeftHold);
-            setSpinnerSelection(spRightSingle, state.gestureRightSingle);
-            setSpinnerSelection(spRightDouble, state.gestureRightDouble);
-            setSpinnerSelection(spRightTriple, state.gestureRightTriple);
-            setSpinnerSelection(spRightHold, state.gestureRightHold);
-        } finally {
-            mUpdatingSpinnersFromState = false;
+        boolean gesturesEnabled = !state.isHelmetMode && !state.inCaselessStandby;
+        if (tvGesturesLockBanner != null) {
+            tvGesturesLockBanner.setVisibility(gesturesEnabled ? View.GONE : View.VISIBLE);
+        }
+        float alpha = gesturesEnabled ? 1.0f : 0.55f;
+        if (rowGestureSingle != null) rowGestureSingle.setAlpha(alpha);
+        if (rowGestureDouble != null) rowGestureDouble.setAlpha(alpha);
+        if (rowGestureTriple != null) rowGestureTriple.setAlpha(alpha);
+        if (rowGestureHold != null) rowGestureHold.setAlpha(alpha);
+
+        int s = (mGestureEar == 1) ? state.gestureLeftSingle : state.gestureRightSingle;
+        int d = (mGestureEar == 1) ? state.gestureLeftDouble : state.gestureRightDouble;
+        int t = (mGestureEar == 1) ? state.gestureLeftTriple : state.gestureRightTriple;
+        int h = (mGestureEar == 1) ? state.gestureLeftHold : state.gestureRightHold;
+
+        if (tvGestureSingleVal != null) tvGestureSingleVal.setText(getGestureOptionName(s));
+        if (tvGestureDoubleVal != null) tvGestureDoubleVal.setText(getGestureOptionName(d));
+        if (tvGestureTripleVal != null) tvGestureTripleVal.setText(getGestureOptionName(t));
+        if (tvGestureHoldVal != null) tvGestureHoldVal.setText(getGestureOptionName(h));
+    }
+
+    private void initCollapsibleSection(View header, View body, ImageView chevron, String prefKey, boolean defaultCollapsed) {
+        if (body == null) return;
+        SharedPreferences sp = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        boolean collapsed = sp.getBoolean(prefKey, defaultCollapsed);
+        setSectionExpanded(body, chevron, !collapsed);
+        if (header != null) {
+            header.setOnClickListener(v -> {
+                boolean newExpanded = (body.getVisibility() != View.VISIBLE);
+                setSectionExpanded(body, chevron, newExpanded);
+                sp.edit().putBoolean(prefKey, !newExpanded).apply();
+            });
         }
     }
 
@@ -1441,14 +1475,14 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (status == 3 || status == 7) {
             text = "● In Ear";
             color = getColor(R.color.success);
-        } else if (status == 4) {
+        } else if (status >= 0 && (status & 0x04) == 0 && (status & 0x01) == 0) {
             text = "In Case";
             color = getColor(R.color.text_dim);
         } else if (status == 1 || status == 5) {
             text = "Off Ear";
             color = getColor(R.color.primary);
         } else {
-            text = "Disconnected";
+            text = "Offline";
             color = getColor(R.color.text_dim);
         }
         tv.setText(text);
@@ -1459,7 +1493,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
     private void updateAncUi(int mode) {
         int textActive = getColor(R.color.primary);
         int textInactive = getColor(R.color.text_dim);
-        int iconActive = Color.WHITE;
+        int iconActive = getColor(R.color.on_primary);
         int iconInactive = getColor(R.color.text_main);
 
         if (flAncCircleOn != null) flAncCircleOn.setBackgroundResource(mode == 8 ? R.drawable.bg_circle_anc_active : R.drawable.bg_circle_anc_inactive);
@@ -1473,29 +1507,21 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (flAncCircleTrans != null) flAncCircleTrans.setBackgroundResource(mode == 2 ? R.drawable.bg_circle_anc_active : R.drawable.bg_circle_anc_inactive);
         if (ivAncIconTrans != null) ivAncIconTrans.setColorFilter(mode == 2 ? iconActive : iconInactive);
         if (tvAncLabelTrans != null) tvAncLabelTrans.setTextColor(mode == 2 ? textActive : textInactive);
-
-        if (llAncNoiseOptions != null) llAncNoiseOptions.setVisibility(mode == 8 ? View.VISIBLE : View.GONE);
-        if (llAncTransOptions != null) llAncTransOptions.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
     }
 
     private void updateEqRadioUi(int preset) {
-        if (ivRadioSerenade != null) ivRadioSerenade.setImageResource(preset == 2 ? R.drawable.ic_radio_checked : R.drawable.ic_radio_unchecked);
-        if (ivRadioOriginal != null) ivRadioOriginal.setImageResource(preset == 0 ? R.drawable.ic_radio_checked : R.drawable.ic_radio_unchecked);
-        if (ivRadioClearBass != null) ivRadioClearBass.setImageResource(preset == 3 ? R.drawable.ic_radio_checked : R.drawable.ic_radio_unchecked);
-        if (ivRadioDeepBass != null) ivRadioDeepBass.setImageResource(preset == 1 ? R.drawable.ic_radio_checked : R.drawable.ic_radio_unchecked);
+        updateEqTileUi(rowEqSerenade, tvEqSerenade, preset == 2);
+        updateEqTileUi(rowEqOriginal, tvEqOriginal, preset == 0);
+        updateEqTileUi(rowEqClearBass, tvEqClearBass, preset == 3);
+        updateEqTileUi(rowEqDeepBass, tvEqDeepBass, preset == 1);
+        updateEqTileUi(rowEqCustom1, tvEqCustom, preset == 4);
         if (ivRadioCustom1 != null) ivRadioCustom1.setImageResource(preset == 4 ? R.drawable.ic_radio_checked : R.drawable.ic_radio_unchecked);
         if (llCustomEqPanel != null) llCustomEqPanel.setVisibility(preset == 4 ? View.VISIBLE : View.GONE);
     }
 
-    private void setSpinnerSelection(Spinner sp, int functionId) {
-        if (sp == null || sp.getAdapter() == null) return;
-        for (int i = 0; i < sp.getAdapter().getCount(); i++) {
-            GestureOption opt = (GestureOption) sp.getAdapter().getItem(i);
-            if (opt != null && opt.id == functionId) {
-                sp.setSelection(i);
-                break;
-            }
-        }
+    private void updateEqTileUi(View tile, TextView label, boolean active) {
+        if (tile != null) tile.setBackgroundResource(active ? R.drawable.bg_tile_selected : R.drawable.bg_tile_unselected);
+        if (label != null) label.setTextColor(getColor(active ? R.color.primary : R.color.text_main));
     }
 
     // ------------------------------------------------------------------------
@@ -1624,20 +1650,6 @@ public class MainActivity extends Activity implements BudsState.Listener {
     }
 
     private void renderDeviceList(List<RealmeProtocol.DeviceInfo> devices) {
-        if (tvDeviceNavSubtitle != null) {
-            int count = 0;
-            if (devices != null) {
-                for (RealmeProtocol.DeviceInfo d : devices) {
-                    if (d.isConnected) count++;
-                }
-            }
-            if (count > 0) {
-                tvDeviceNavSubtitle.setText(count + " device" + (count > 1 ? "s" : "") + " connected");
-            } else {
-                tvDeviceNavSubtitle.setText("Triple-device connection");
-            }
-        }
-
         if (llDeviceList == null || mCurrentForm != FORM_DEVICES) return;
         llDeviceList.removeAllViews();
         if (devices == null || devices.isEmpty()) {
@@ -1794,7 +1806,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
             if (i < displayList.size() - 1) {
                 View divider = new View(this);
                 divider.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
-                divider.setBackgroundColor(getColor(R.color.card_border));
+                divider.setBackgroundColor(getColor(R.color.divider));
                 llDeviceList.addView(divider);
             }
         }
@@ -1804,7 +1816,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (llQuickDevicesChips == null) return;
 
         List<RealmeProtocol.DeviceInfo> sorted = sortDeviceList(devices);
-        populate2ColumnDeviceGrid(llQuickDevicesChips, sorted);
+        populateQuickDeviceList(llQuickDevicesChips, sorted);
     }
 
     private List<RealmeProtocol.DeviceInfo> sortDeviceList(List<RealmeProtocol.DeviceInfo> devices) {
@@ -1833,7 +1845,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         return displayList;
     }
 
-    private void populate2ColumnDeviceGrid(LinearLayout container, List<RealmeProtocol.DeviceInfo> devices) {
+    private void populateQuickDeviceList(LinearLayout container, List<RealmeProtocol.DeviceInfo> devices) {
         if (container == null) return;
         container.removeAllViews();
         if (devices == null || devices.isEmpty()) {
@@ -1847,53 +1859,51 @@ public class MainActivity extends Activity implements BudsState.Listener {
             return;
         }
 
+        String pendingMac = (mService != null && mService.getState() != null)
+            ? mService.getState().pendingConnectingMac : null;
+        int activeCount = 0;
+        for (RealmeProtocol.DeviceInfo d : devices) {
+            boolean isPending = (pendingMac != null && pendingMac.equalsIgnoreCase(d.getMacString()));
+            if (d.isConnected || isPending) activeCount++;
+        }
+        int maxShown = Math.min(devices.size(), Math.max(2, Math.min(3, activeCount)));
+        if (devices.size() > 2 && activeCount < 2) {
+            maxShown = Math.min(devices.size(), 2);
+        }
+
         float density = getResources().getDisplayMetrics().density;
-        int dp4 = (int) (4 * density);
-        int dp8 = (int) (8 * density);
-
-        for (int i = 0; i < devices.size(); i += 2) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setWeightSum(2.0f);
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
+        int dp1 = Math.max(1, (int) (1 * density));
+        int dp16 = (int) (16 * density);
+        int dp56 = (int) (56 * density);
+        for (int i = 0; i < maxShown; i++) {
             if (i > 0) {
-                rowLp.topMargin = dp8;
+                View divider = new View(this);
+                LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp1
+                );
+                divLp.setMarginStart(dp56);
+                divLp.setMarginEnd(dp16);
+                divider.setLayoutParams(divLp);
+                divider.setBackgroundColor(getColor(R.color.divider));
+                container.addView(divider);
             }
-            row.setLayoutParams(rowLp);
-
-            // Left column (device i)
-            RealmeProtocol.DeviceInfo leftDev = devices.get(i);
-            row.addView(createDeviceCard(leftDev, true));
-
-            // Right column (device i + 1 if available, else invisible placeholder)
-            if (i + 1 < devices.size()) {
-                RealmeProtocol.DeviceInfo rightDev = devices.get(i + 1);
-                row.addView(createDeviceCard(rightDev, false));
-            } else {
-                View placeholder = new View(this);
-                LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(0, 0, 1.0f);
-                pLp.setMarginStart(dp4);
-                placeholder.setLayoutParams(pLp);
-                row.addView(placeholder);
-            }
-
+            View row = createCompactDeviceRow(devices.get(i));
             container.addView(row);
         }
     }
 
-    private View createDeviceCard(RealmeProtocol.DeviceInfo dev, boolean isLeft) {
+    private View createCompactDeviceRow(RealmeProtocol.DeviceInfo dev) {
         float density = getResources().getDisplayMetrics().density;
-        int dp1 = Math.max(1, (int) (1 * density));
         int dp2 = (int) (2 * density);
-        int dp4 = (int) (4 * density);
         int dp6 = (int) (6 * density);
         int dp8 = (int) (8 * density);
-        int dp10 = (int) (10 * density);
+        int dp9 = (int) (9 * density);
         int dp12 = (int) (12 * density);
-        int dp22 = (int) (22 * density);
+        int dp14 = (int) (14 * density);
+        int dp16 = (int) (16 * density);
+        int dp24 = (int) (24 * density);
+        int dp52 = (int) (52 * density);
+        int dp56 = (int) (56 * density);
 
         boolean isLocal = isThisPhone(dev);
         String pendingMac = (mService != null && mService.getState() != null)
@@ -1906,73 +1916,33 @@ public class MainActivity extends Activity implements BudsState.Listener {
             || (am != null && (am.isMusicActive() || am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION));
         boolean isInCall = (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION));
 
-        // Card Container
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.card_device_bg);
-        card.setPadding(dp10, dp8, dp10, dp8);
-
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f);
-        if (isLeft) {
-            cardLp.setMarginEnd(dp4);
-        } else {
-            cardLp.setMarginStart(dp4);
-        }
-        card.setLayoutParams(cardLp);
-
-        // Top Row: Icon + Spacer + Status Badge
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-        topRow.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp52);
+        android.util.TypedValue outValue = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
+        row.setBackgroundResource(outValue.resourceId);
+        row.setPadding(dp16, dp9, dp16, dp9);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
         ImageView icon = new ImageView(this);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp22, dp22);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp24, dp24);
+        iconLp.setMarginEnd(dp16);
         icon.setLayoutParams(iconLp);
         icon.setImageResource(getDeviceIcon(dev));
-        if (dev.isConnected || isLocal) {
-            icon.setColorFilter(getColor(R.color.primary));
-        } else {
-            icon.setColorFilter(getColor(R.color.text_dim));
-        }
-        topRow.addView(icon);
+        icon.setColorFilter(getColor((dev.isConnected || isLocal) ? R.color.primary : R.color.text_dim));
+        row.addView(icon);
 
-        View spacer = new View(this);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 0, 1.0f));
-        topRow.addView(spacer);
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        textLp.setMarginEnd(dp12);
+        textCol.setLayoutParams(textLp);
 
-        TextView tvBadge = new TextView(this);
-        tvBadge.setTextSize(10);
-        tvBadge.setTypeface(null, Typeface.BOLD);
-        tvBadge.setBackgroundResource(R.drawable.pill_badge);
-        tvBadge.setPadding(dp6, dp2, dp6, dp2);
-
-        if (isLocal && isInCall) {
-            tvBadge.setText("● Call");
-            tvBadge.setTextColor(getColor(R.color.success));
-        } else if (isLocal && isLocalAudioPlaying) {
-            tvBadge.setText("● Active");
-            tvBadge.setTextColor(getColor(R.color.success));
-        } else if (isLocal) {
-            tvBadge.setText("Connected");
-            tvBadge.setTextColor(getColor(R.color.info));
-        } else if (isPending) {
-            tvBadge.setText("•••");
-            tvBadge.setTextColor(getColor(R.color.primary));
-        } else if (dev.isConnected) {
-            tvBadge.setText("Connected");
-            tvBadge.setTextColor(getColor(R.color.info));
-        } else {
-            tvBadge.setText("Offline");
-            tvBadge.setTextColor(getColor(R.color.offline));
-        }
-        topRow.addView(tvBadge);
-        card.addView(topRow);
-
-        // Device Name
         TextView tvName = new TextView(this);
         String displayName = (dev.name != null && !dev.name.trim().isEmpty())
             ? dev.name.trim()
@@ -1982,131 +1952,105 @@ public class MainActivity extends Activity implements BudsState.Listener {
         }
         tvName.setText(displayName);
         tvName.setTextColor(getColor(R.color.text_main));
-        tvName.setTextSize(13);
+        tvName.setTextSize(15);
         tvName.setTypeface(null, Typeface.BOLD);
         tvName.setSingleLine(true);
         tvName.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        nameLp.topMargin = dp4;
-        tvName.setLayoutParams(nameLp);
-        card.addView(tvName);
+        textCol.addView(tvName);
 
-        // Subtitle / Shield line
         TextView tvSub = new TextView(this);
-        tvSub.setTextSize(10);
+        tvSub.setTextSize(12);
         tvSub.setSingleLine(true);
         tvSub.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        subLp.topMargin = dp1;
+        subLp.topMargin = dp2;
         tvSub.setLayoutParams(subLp);
+        if (isLocal && isInCall) {
+            tvSub.setText("Call active • Current device");
+            tvSub.setTextColor(getColor(R.color.success));
+        } else if (isLocal && isLocalAudioPlaying) {
+            tvSub.setText("Playing audio • Current device");
+            tvSub.setTextColor(getColor(R.color.success));
+        } else if (isLocal) {
+            tvSub.setText("Connected • Current device");
+            tvSub.setTextColor(getColor(R.color.info));
+        } else if (!isAutoConnectAllowed) {
+            tvSub.setText("Manual-only • Auto-block");
+            tvSub.setTextColor(getColor(R.color.warning));
+        } else if (isPending) {
+            tvSub.setText("Connecting...");
+            tvSub.setTextColor(getColor(R.color.primary));
+        } else if (dev.isConnected) {
+            tvSub.setText("Connected • Dual-connect active");
+            tvSub.setTextColor(getColor(R.color.info));
+        } else {
+            tvSub.setText("Offline • Paired history");
+            tvSub.setTextColor(getColor(R.color.text_dim));
+        }
+        textCol.addView(tvSub);
+        row.addView(textCol);
+
+        TextView btnAction = new TextView(this);
+        btnAction.setTextSize(12);
+        btnAction.setTypeface(null, Typeface.BOLD);
+        btnAction.setGravity(Gravity.CENTER);
+        btnAction.setPadding(dp14, dp8, dp14, dp8);
+        btnAction.setMinWidth((int) (80 * density));
+        btnAction.setMinHeight((int) (34 * density));
 
         if (isLocal) {
-            tvSub.setText(isLocalAudioPlaying ? "Playing audio" : "Current device");
-            tvSub.setTextColor(isLocalAudioPlaying ? getColor(R.color.success) : getColor(R.color.text_dim));
-        } else if (!isAutoConnectAllowed) {
-            tvSub.setText("🛡 Auto-block (Shield)");
-            tvSub.setTextColor(getColor(R.color.warning));
-        } else if (dev.isConnected) {
-            tvSub.setText("Dual-connect active");
-            tvSub.setTextColor(getColor(R.color.text_dim));
-        } else {
-            tvSub.setText("Paired history");
-            tvSub.setTextColor(getColor(R.color.text_dim));
-        }
-        card.addView(tvSub);
-
-        // 1-Tap Action Pill / Button
-        if (!isLocal) {
-            TextView btnAction = new TextView(this);
-            btnAction.setTextSize(11);
-            btnAction.setTypeface(null, Typeface.BOLD);
-            btnAction.setGravity(Gravity.CENTER);
-            btnAction.setPadding(dp8, dp4, dp8, dp4);
-
-            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            btnLp.topMargin = dp6;
-            btnAction.setLayoutParams(btnLp);
-
-            if (dev.isConnected) {
-                btnAction.setText("Disconnect");
-                btnAction.setTextColor(getColor(R.color.text_dim));
-                btnAction.setBackgroundResource(R.drawable.btn_inactive);
-                btnAction.setOnClickListener(v -> {
-                    if (mService != null) {
-                        mService.disconnectDevice(dev);
-                        Toast.makeText(MainActivity.this, "Disconnecting " + dev.name + "...", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            } else {
-                btnAction.setText(isPending ? "Connecting..." : "Connect");
-                btnAction.setTextColor(isPending ? getColor(R.color.text_dim) : Color.BLACK);
-                btnAction.setBackgroundResource(isPending ? R.drawable.btn_inactive : R.drawable.btn_primary);
-                btnAction.setOnClickListener(v -> {
-                    if (mService != null) {
-                        mService.connectDevice(dev);
-                        Toast.makeText(MainActivity.this, "Connecting " + dev.name + "...", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            }
-            card.addView(btnAction);
-        } else {
-            TextView btnAction = new TextView(this);
-            btnAction.setTextSize(11);
-            btnAction.setTypeface(null, Typeface.BOLD);
-            btnAction.setGravity(Gravity.CENTER);
-            btnAction.setPadding(dp8, dp4, dp8, dp4);
-
-            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            btnLp.topMargin = dp6;
-            btnAction.setLayoutParams(btnLp);
-
-            btnAction.setText(isLocalAudioPlaying ? "Active Audio" : "Play Here");
-            btnAction.setTextColor(isLocalAudioPlaying ? getColor(R.color.success) : getColor(R.color.primary));
+            btnAction.setText(isLocalAudioPlaying ? "Active" : "Play Here");
+            btnAction.setTextColor(getColor(isLocalAudioPlaying ? R.color.success : R.color.primary));
             btnAction.setBackgroundResource(R.drawable.btn_inactive);
             btnAction.setOnClickListener(v -> routeAudioToThisPhone());
-            card.addView(btnAction);
+        } else if (dev.isConnected) {
+            btnAction.setText("Disconnect");
+            btnAction.setTextColor(getColor(R.color.text_dim));
+            btnAction.setBackgroundResource(R.drawable.btn_inactive);
+            btnAction.setOnClickListener(v -> {
+                if (mService != null) {
+                    mService.disconnectDevice(dev);
+                    Toast.makeText(MainActivity.this, "Disconnecting " + dev.name + "...", Toast.LENGTH_SHORT).show();
+                }
+            });
+        } else {
+            btnAction.setText(isPending ? "Connecting" : "Connect");
+            btnAction.setTextColor(getColor(isPending ? R.color.text_dim : R.color.on_primary));
+            btnAction.setBackgroundResource(isPending ? R.drawable.btn_inactive : R.drawable.btn_primary);
+            btnAction.setOnClickListener(v -> {
+                if (mService != null) {
+                    mService.connectDevice(dev);
+                    Toast.makeText(MainActivity.this, "Connecting " + dev.name + "...", Toast.LENGTH_SHORT).show();
+                }
+            });
         }
+        row.addView(btnAction);
 
-        // Tapping card opens full device action dialog
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setOnClickListener(v -> onDeviceRowClicked(dev));
-        card.setOnLongClickListener(v -> {
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> onDeviceRowClicked(dev));
+        row.setOnLongClickListener(v -> {
             showRemoveDeviceDialog(dev);
             return true;
         });
-
-        return card;
+        return row;
     }
 
     private void routeAudioToThisPhone() {
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    android.media.AudioAttributes attr = new android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build();
-                    android.media.AudioFocusRequest afr = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                        .setAudioAttributes(attr)
-                        .build();
-                    am.requestAudioFocus(afr);
-                } else {
-                    am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
-                }
+                android.media.AudioAttributes attr = new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+                android.media.AudioFocusRequest afr = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attr)
+                    .build();
+                am.requestAudioFocus(afr);
                 android.media.ToneGenerator tg = new android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 1);
                 tg.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 50);
                 tg.release();
@@ -2166,7 +2110,8 @@ public class MainActivity extends Activity implements BudsState.Listener {
         String curDevName = android.provider.Settings.Global.getString(getContentResolver(), "device_name");
         String btName = null;
         try {
-            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            android.bluetooth.BluetoothManager bm = getSystemService(android.bluetooth.BluetoothManager.class);
+            BluetoothAdapter adapter = bm != null ? bm.getAdapter() : null;
             if (adapter != null) btName = adapter.getName();
         } catch (SecurityException ignored) {}
 
@@ -2423,6 +2368,12 @@ public class MainActivity extends Activity implements BudsState.Listener {
         }
     }
 
+    private void updateEnhancementTileUi(View tile, ImageView icon, TextView title, boolean active) {
+        if (tile != null) tile.setBackgroundResource(active ? R.drawable.bg_tile_selected : R.drawable.bg_tile_unselected);
+        if (icon != null) icon.setColorFilter(getColor(active ? R.color.primary : R.color.text_dim));
+        if (title != null) title.setTextColor(getColor(active ? R.color.primary : R.color.text_main));
+    }
+
     private void toggleRingBuds() {
         if (mService == null || mService.getState().connState != BudsState.ConnState.CONNECTED) {
             Toast.makeText(this, "Connect to earbuds first", Toast.LENGTH_SHORT).show();
@@ -2431,9 +2382,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
         if (mIsRinging) {
             mService.ringBuds(false);
             mIsRinging = false;
-            if (btnRingBuds != null) {
-                btnRingBuds.setText("Ring Earbuds");
-                btnRingBuds.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_ring, 0, 0, 0);
+            if (btnRingBuds != null) btnRingBuds.setBackgroundResource(R.drawable.bg_tile_unselected);
+            if (tvRingBuds != null) {
+                tvRingBuds.setText("Ring Buds");
+                tvRingBuds.setTextColor(getColor(R.color.text_main));
             }
             Toast.makeText(this, "Ringing stopped", Toast.LENGTH_SHORT).show();
         } else {
@@ -2444,9 +2396,10 @@ public class MainActivity extends Activity implements BudsState.Listener {
                 .setPositiveButton("Start Ringing", (d, w) -> {
                     mService.ringBuds(true);
                     mIsRinging = true;
-                    if (btnRingBuds != null) {
-                        btnRingBuds.setText("Stop Ringing");
-                        btnRingBuds.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_ring, 0, 0, 0);
+                    if (btnRingBuds != null) btnRingBuds.setBackgroundResource(R.drawable.bg_tile_selected);
+                    if (tvRingBuds != null) {
+                        tvRingBuds.setText("Stop Ringing");
+                        tvRingBuds.setTextColor(getColor(R.color.primary));
                     }
                     Toast.makeText(this, "Earbuds ringing...", Toast.LENGTH_SHORT).show();
                 })
@@ -2523,7 +2476,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         btnFitTestAct = new Button(this);
         btnFitTestAct.setText("Start Fit Test");
-        btnFitTestAct.setTextColor(Color.WHITE);
+        btnFitTestAct.setTextColor(getColor(R.color.on_primary));
         btnFitTestAct.setBackground(getDrawable(R.drawable.btn_primary));
         btnFitTestAct.setTypeface(null, Typeface.BOLD);
         layout.addView(btnFitTestAct);
@@ -2587,7 +2540,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
 
         btnPersonalAncAct = new Button(this);
         btnPersonalAncAct.setText(st.personalAncStored ? "Re-Calibrate ANC Sweep" : "Start Calibration Sweep");
-        btnPersonalAncAct.setTextColor(Color.WHITE);
+        btnPersonalAncAct.setTextColor(getColor(R.color.on_primary));
         btnPersonalAncAct.setBackground(getDrawable(R.drawable.btn_primary));
         btnPersonalAncAct.setTypeface(null, Typeface.BOLD);
         layout.addView(btnPersonalAncAct);
@@ -2626,6 +2579,7 @@ public class MainActivity extends Activity implements BudsState.Listener {
         View view = getLayoutInflater().inflate(R.layout.dialog_golden_hearing_test, null);
 
         TextView tvStep = view.findViewById(R.id.tv_test_step);
+        ImageView ivEarIcon = view.findViewById(R.id.iv_test_ear_icon);
         TextView tvEarBadge = view.findViewById(R.id.tv_test_ear_badge);
         ProgressBar pbProgress = view.findViewById(R.id.pb_test_progress);
         TextView tvFreq = view.findViewById(R.id.tv_test_freq);
@@ -2664,8 +2618,12 @@ public class MainActivity extends Activity implements BudsState.Listener {
                 String earName = (ear == 1) ? "Left Ear" : "Right Ear";
 
                 if (tvStep != null) tvStep.setText("Step " + (step + 1) + " of 12");
+                if (ivEarIcon != null) {
+                    ivEarIcon.setImageResource(ear == 1 ? R.drawable.ic_earbud_left : R.drawable.ic_earbud_right);
+                    ivEarIcon.setColorFilter(getColor(ear == 1 ? R.color.primary : R.color.info));
+                }
                 if (tvEarBadge != null) {
-                    tvEarBadge.setText(ear == 1 ? "🎧 Left Ear" : "🎧 Right Ear");
+                    tvEarBadge.setText(earName);
                     tvEarBadge.setTextColor(getColor(ear == 1 ? R.color.primary : R.color.info));
                 }
                 if (pbProgress != null) pbProgress.setProgress(step + 1);

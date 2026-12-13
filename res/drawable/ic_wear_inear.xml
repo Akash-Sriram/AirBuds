@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer Ear Contour -->
+    <path
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6,10 C6,5.8 9.2,3 13,3 C16.8,3 19.5,5.8 19.5,9.5 C19.5,12.5 17.5,14 16.5,15.8 C15.8,17 15.5,18.5 14.5,19.8 C13.5,21 11.5,21.2 10.2,20.2 C9.2,19.4 9,18 9.5,16.8" />
+    <!-- Optical Sensor Pulse -->
+    <path
+        android:strokeColor="@color/primary"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M10.5,10 C10.5,8.3 11.7,7 13.2,7 C14.7,7 15.8,8.2 15.8,9.8 C15.8,11.2 14.5,12.2 13.2,13.2" />
+    <path
+        android:fillColor="@color/primary"
+        android:pathData="M12.5,11m-1.4,0a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0" />
+</vector>

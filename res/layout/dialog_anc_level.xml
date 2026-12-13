@@ -21,6 +21,7 @@
         android:id="@+id/row_anc_smart"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingVertical="12dp"
@@ -61,13 +62,14 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/card_border" />
+        android:background="@color/divider" />
 
     <!-- Max -->
     <LinearLayout
         android:id="@+id/row_anc_max"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingVertical="12dp"
@@ -108,13 +110,14 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/card_border" />
+        android:background="@color/divider" />
 
     <!-- Moderate -->
     <LinearLayout
         android:id="@+id/row_anc_moderate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingVertical="12dp"
@@ -155,13 +158,14 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/card_border" />
+        android:background="@color/divider" />
 
     <!-- Mild -->
     <LinearLayout
         android:id="@+id/row_anc_mild"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingVertical="12dp"

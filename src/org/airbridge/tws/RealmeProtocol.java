@@ -7,7 +7,8 @@ public class RealmeProtocol {
     private static final char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
 
     // Opcodes
-    public static final int OP_BATTERY = 0x00;
+    public static final int OP_HANDSHAKE = 0x00; // Cmd 0x0100
+    public static final int OP_BATTERY = 0x06; // Cmd 0x0106 — battery & charging query
     public static final int OP_ANC_STATE = 0x0C;
     public static final int OP_ANC_SET = 0x04;
     public static final int OP_EQ_STATE = 0x0F;
@@ -194,30 +195,12 @@ public class RealmeProtocol {
             listener.onRawPacket("RX", toHex(packet, len));
         }
 
-        if (opcode == OP_BATTERY && (action & 0xF0) == 0x80 && payload.length >= 5) {
-            int left = payload[2] & 0x7F;
-            int right = payload[3] & 0x7F;
-            int box = payload[4] & 0x7F;
-            if (listener != null) {
-                listener.onBatteryUpdate(left, right, box);
-            }
-        } else if (opcode == 0x04 && action == 0x02 && payload.length >= 8 && payload[0] == 0x01) {
-            // Air 8 battery format: 01 03 01 [L] 02 [R] 03 [Case]
-            int left = payload[3] & 0x7F;
-            int right = payload[5] & 0x7F;
-            int box = payload[7] & 0x7F;
-            if (listener != null) {
-                listener.onBatteryUpdate(left, right, box);
-            }
-        } else if (opcode == 0x04 && action == 0x02 && payload.length >= 8 && payload[0] == 0x02) {
-            // Air 8 wear & charging format: 02 03 01 [L_state] 02 [R_state] 03 [Box_state]
-            int leftState = payload[3] & 0xFF;
-            int rightState = payload[5] & 0xFF;
-            int boxState = payload[7] & 0xFF;
-            if (listener != null) {
-                listener.onChargingUpdate(leftState, rightState, boxState);
-                listener.onWearStatusUpdate(leftState, rightState, boxState);
-            }
+        if (opcode == 0x04 && action == 0x02 && payload.length >= 4 && payload[0] == 0x01) {
+            // Air 8 battery notification: 01 <count> [<dev> <val>]...
+            parseBatteryTlv(payload, listener);
+        } else if (opcode == 0x04 && action == 0x02 && payload.length >= 4 && payload[0] == 0x02) {
+            // Air 8 wear/dock notification: 02 <count> [<dev> <status>]...
+            parseWearTlv(payload, listener);
         } else if ((opcode == OP_MULTI_CONNECT_INFO || (opcode == 0x04 && payload.length >= 2 && (payload[0] & 0xFF) == 0x06)) && payload.length >= 2) {
             int devCount;
             int idx;
@@ -357,25 +340,12 @@ public class RealmeProtocol {
                 if (listener != null) {
                     listener.onEqPresetUpdate(preset);
                 }
-            } else if (opcode == OP_CHARGING && payload.length >= 8) {
-                // Charging status format: 00 03 01 [L] 02 [R] 03 [Box]
-                int leftState = payload[3] & 0xFF;
-                int rightState = payload[5] & 0xFF;
-                int boxState = payload[7] & 0xFF;
-                if (listener != null) {
-                    listener.onChargingUpdate(leftState, rightState, boxState);
-                }
-            } else if (opcode == OP_WEAR && payload.length >= 6) {
-                // Wearing status query reply format
-                int off = (payload[0] == 0) ? 1 : 0;
-                if (payload.length >= off + 6) {
-                    int l = payload[off + 2] & 0xFF;
-                    int r = payload[off + 4] & 0xFF;
-                    int b = (payload.length >= off + 6) ? (payload[off + 6] & 0xFF) : 0;
-                    if (listener != null) {
-                        listener.onWearStatusUpdate(l, r, b);
-                    }
-                }
+            } else if (opcode == OP_BATTERY && payload.length >= 4 && payload[0] == 0x00) {
+                // 0x8106 battery query reply: 00 <count> [<dev> <val>]...
+                parseBatteryTlv(payload, listener);
+            } else if (opcode == OP_WEAR && payload.length >= 4 && payload[0] == 0x00) {
+                // 0x8109 wear/dock query reply: 00 <count> [<dev> <status>]...
+                parseWearTlv(payload, listener);
             } else if (opcode == OP_CODEC && payload.length >= 1) {
                 int codecId = (payload.length >= 2 && payload[0] == 0) ? (payload[1] & 0xFF) : (payload[0] & 0xFF);
                 String name = "SBC";
@@ -502,6 +472,46 @@ public class RealmeProtocol {
                 }
             }
         }
+    }
+
+    private static void parseBatteryTlv(byte[] payload, Listener listener) {
+        if (listener == null || payload.length < 4) return;
+        int count = payload[1] & 0xFF;
+        int left = -1, right = -1, box = -1;
+        int chgL = -1, chgR = -1, chgB = -1;
+        for (int i = 0; i < count && (2 + i * 2 + 1) < payload.length; i++) {
+            int dev = payload[2 + i * 2] & 0xFF;
+            int raw = payload[2 + i * 2 + 1] & 0xFF;
+            int level = raw & 0x7F;
+            int chg = (level <= 100 && (raw & 0x80) != 0) ? 1 : 0;
+            if (level > 100) level = -1;
+            if (dev == 1) {
+                left = level;
+                chgL = chg;
+            } else if (dev == 2) {
+                right = level;
+                chgR = chg;
+            } else if (dev == 3) {
+                box = level;
+                chgB = chg;
+            }
+        }
+        listener.onBatteryUpdate(left, right, box);
+        listener.onChargingUpdate(chgL, chgR, chgB);
+    }
+
+    private static void parseWearTlv(byte[] payload, Listener listener) {
+        if (listener == null || payload.length < 4) return;
+        int count = payload[1] & 0xFF;
+        int left = -1, right = -1, box = -1;
+        for (int i = 0; i < count && (2 + i * 2 + 1) < payload.length; i++) {
+            int dev = payload[2 + i * 2] & 0xFF;
+            int st = payload[2 + i * 2 + 1] & 0xFF;
+            if (dev == 1) left = st;
+            else if (dev == 2) right = st;
+            else if (dev == 3) box = st;
+        }
+        listener.onWearStatusUpdate(left, right, box);
     }
 
     public static byte[] buildWearQuery() {

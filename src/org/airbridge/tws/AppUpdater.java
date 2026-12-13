@@ -2,7 +2,6 @@ package org.airbridge.tws;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -12,6 +11,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -23,6 +25,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 
 public class AppUpdater {
@@ -40,7 +43,7 @@ public class AppUpdater {
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
-                URL url = new URL(GITHUB_LATEST_RELEASE_URL);
+                URL url = URI.create(GITHUB_LATEST_RELEASE_URL).toURL();
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("User-Agent", "AirBuds-Android-App");
@@ -149,23 +152,40 @@ public class AppUpdater {
                 .show();
     }
 
-    @SuppressWarnings("deprecation")
     private static void downloadAndInstall(Activity activity, String tag, String downloadUrl) {
-        ProgressDialog progress = new ProgressDialog(activity);
-        progress.setTitle("Downloading Update");
-        progress.setMessage("Downloading AirBuds " + tag + "...");
-        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        progress.setIndeterminate(false);
-        progress.setMax(100);
-        progress.setCancelable(false);
-        progress.show();
+        final float density = activity.getResources().getDisplayMetrics().density;
+        int padH = Math.round(24 * density);
+        int padV = Math.round(16 * density);
 
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(padH, padV, padH, padV);
+
+        TextView tvMsg = new TextView(activity);
+        tvMsg.setText("Downloading AirBuds " + tag + "...");
+        container.addView(tvMsg);
+
+        ProgressBar progressBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setIndeterminate(false);
+        progressBar.setMax(100);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(12 * density);
+        container.addView(progressBar, lp);
+
+        AlertDialog progressDialog = new AlertDialog.Builder(activity)
+                .setTitle("Downloading Update")
+                .setView(container)
+                .setCancelable(false)
+                .show();
+
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             HttpURLConnection conn = null;
             FileOutputStream fos = null;
             InputStream is = null;
             try {
-                URL url = new URL(downloadUrl);
+                URL url = URI.create(downloadUrl).toURL();
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "AirBuds-Android-App");
@@ -179,7 +199,7 @@ public class AppUpdater {
                         || status == 307) {
                     String redirectUrl = conn.getHeaderField("Location");
                     conn.disconnect();
-                    url = new URL(redirectUrl);
+                    url = URI.create(redirectUrl).toURL();
                     conn = (HttpURLConnection) url.openConnection();
                     conn.setRequestProperty("User-Agent", "AirBuds-Android-App");
                     conn.connect();
@@ -200,24 +220,24 @@ public class AppUpdater {
                     total += count;
                     if (fileLength > 0) {
                         int percent = (int) (total * 100 / fileLength);
-                        new Handler(Looper.getMainLooper()).post(() -> progress.setProgress(percent));
+                        mainHandler.post(() -> progressBar.setProgress(percent));
                     }
                     fos.write(buffer, 0, count);
                 }
                 fos.flush();
 
-                new Handler(Looper.getMainLooper()).post(() -> {
+                mainHandler.post(() -> {
                     if (!activity.isFinishing()) {
-                        progress.dismiss();
+                        progressDialog.dismiss();
                         promptInstall(activity, outputFile);
                     }
                 });
 
             } catch (Exception e) {
                 Log.e(TAG, "Download failed", e);
-                new Handler(Looper.getMainLooper()).post(() -> {
+                mainHandler.post(() -> {
                     if (!activity.isFinishing()) {
-                        progress.dismiss();
+                        progressDialog.dismiss();
                         Toast.makeText(activity, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });

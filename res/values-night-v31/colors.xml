@@ -2,6 +2,7 @@
 <resources>
     <!-- Material You & Samsung One UI Dynamic Colors (Android 12+, Dark Mode) -->
     <color name="primary">@android:color/system_accent1_200</color>
+    <color name="on_primary">#101012</color>
     <color name="primary_light">@android:color/system_accent1_800</color>
     <color name="btn_selected">@android:color/system_accent1_200</color>
     <color name="ic_launcher_bg">#0D1117</color>
