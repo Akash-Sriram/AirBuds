@@ -49,6 +49,7 @@ fun MoreScreen(
     onToggleSuppressGoogle: () -> Unit,
     onCheckUpdates: () -> Unit,
     onFactoryReset: () -> Unit,
+    onOpenBatteryHistory: () -> Unit = {},
 ) {
     val palette = LocalAirBudsPalette.current
 
@@ -196,7 +197,20 @@ fun MoreScreen(
                 SpecCell("AirBuds app", state.appVersion, Modifier.weight(1f))
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(palette.divider),
+            )
+            OneUiPickerRow(
+                title = "Battery drain history",
+                valueText = "View last 50 connect, drop & sleep events",
+                iconRes = R.drawable.ic_nav_diagnostics,
+                onClick = onOpenBatteryHistory,
+                modifier = Modifier.testTag("row_battery_history"),
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

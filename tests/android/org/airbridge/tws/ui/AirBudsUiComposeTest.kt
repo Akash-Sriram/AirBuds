@@ -272,4 +272,73 @@ class AirBudsUiComposeTest {
         restorationTester.emulateSavedInstanceStateRestore()
         composeRule.onNodeWithText("Golden Sound (2/12)").assertIsDisplayed()
     }
+
+    @Test
+    fun batteryHistoryDialog_rendersEntriesAndClearButton() {
+        var cleared = false
+        composeRule.setContent {
+            AirBudsTheme {
+                BatteryHistoryDialog(
+                    entries = listOf(
+                        "1797650000000|BAT|90|100|0|8",
+                        "1797640000000|CONN|100|100|0|8",
+                    ),
+                    onClear = { cleared = true },
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Battery drain history").assertIsDisplayed()
+        composeRule.onNodeWithText("L: 90%   R: 100%   Case: --").assertIsDisplayed()
+        composeRule.onNodeWithText("Clear").performClick()
+        assertTrue(cleared)
+    }
+
+    @Test
+    fun fitTestDialog_rerunStaysTestingUntilFreshResult() {
+        val stateHolder = androidx.compose.runtime.mutableStateOf(
+            sampleState().copy(fitTestLeft = 2, fitTestRight = 2),
+        )
+        composeRule.setContent {
+            AirBudsTheme {
+                FitTestDialog(
+                    state = stateHolder.value,
+                    onStartFitTest = {},
+                    onStopFitTest = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Test Again").performClick()
+        // Must stay in "Testing..." even though stale (2, 2) result is still in state
+        composeRule.onNodeWithText("Testing...").assertIsDisplayed()
+
+        // Simulate BudsService reset -> fresh hardware result (1 = Good Seal on RMA2503)
+        composeRule.runOnIdle {
+            stateHolder.value = stateHolder.value.copy(fitTestLeft = -1, fitTestRight = -1)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            stateHolder.value = stateHolder.value.copy(fitTestLeft = 1, fitTestRight = 1)
+        }
+        composeRule.onNodeWithText("Left: Good Seal").assertIsDisplayed()
+        composeRule.onNodeWithText("Right: Good Seal").assertIsDisplayed()
+    }
+
+    @Test
+    fun fitTestDialog_notInEarStatus_showsPutInEarPrompt() {
+        composeRule.setContent {
+            AirBudsTheme {
+                FitTestDialog(
+                    state = sampleState().copy(fitTestLeft = 4, fitTestRight = 4),
+                    onStartFitTest = {},
+                    onStopFitTest = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Put both earbuds firmly in your ears to run the fit test.").assertIsDisplayed()
+        composeRule.onNodeWithText("Left: Not in ear").assertIsDisplayed()
+        composeRule.onNodeWithText("Right: Not in ear").assertIsDisplayed()
+    }
 }

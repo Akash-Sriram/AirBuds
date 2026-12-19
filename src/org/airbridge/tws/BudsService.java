@@ -92,6 +92,13 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     private long mLastNotifUpdate = 0;
     private final Runnable mThrottledNotifRunnable = this::performUpdateNotification;
     private boolean mShowNotification = true;
+    private volatile boolean mAncRestorePending = false;
+    private int mLastLoggedBatL = -2;
+    private int mLastLoggedBatR = -2;
+    private int mLastLoggedBatC = -2;
+    private boolean mLogPendingConnectBat = false;
+    private static final int MAX_BATTERY_HISTORY = 50;
+    private static final String PREF_BATTERY_HISTORY = "battery_history_log";
     private int mSavedAncBeforeSingleWear = -1;
     private int mLastSteadyAnc = -1;
     private int mPrevNonOffAnc = -1;
@@ -194,6 +201,28 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mState.smartWearAutoTrans = gPrefs.getBoolean("smart_wear_trans", false);
         mState.caselessOffMode = gPrefs.getBoolean("caseless_off_mode", false);
         mState.inCaselessStandby = gPrefs.getBoolean("in_caseless_standby", false);
+        int savedAncMode = gPrefs.getInt("saved_anc_mode", -1);
+        int savedAncLevel = gPrefs.getInt("saved_anc_level", -1);
+        int savedAncCycle = gPrefs.getInt("saved_anc_cycle", -1);
+        if (savedAncMode > 0) {
+            mState.ancMode = savedAncMode;
+            mLastSteadyAnc = savedAncMode;
+            if (savedAncMode > 1) {
+                mPrevNonOffAnc = savedAncMode;
+            }
+        }
+        if (savedAncLevel > 0) {
+            mState.ancLevel = savedAncLevel;
+        }
+        if (savedAncCycle >= 0) {
+            mState.ancHoldCycleMask = savedAncCycle;
+        }
+        if (gPrefs.contains("saved_wind_noise")) {
+            mState.windNoiseReduction = gPrefs.getBoolean("saved_wind_noise", true);
+        }
+        if (gPrefs.contains("saved_vocal_enhance")) {
+            mState.vocalEnhancement = gPrefs.getBoolean("saved_vocal_enhance", true);
+        }
         Set<String> manualOnly = gPrefs.getStringSet("manual_only_devices", null);
         if (manualOnly != null) {
             mManualOnlyMacs.addAll(manualOnly);
@@ -398,6 +427,11 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
                 mState.connState = BudsState.ConnState.CONNECTED;
                 mState.statusText = "● Connected";
+                mAncRestorePending = true;
+                mLogPendingConnectBat = true;
+                mLastLoggedBatL = -2;
+                mLastLoggedBatR = -2;
+                mLastLoggedBatC = -2;
                 stopBleFastPairScanner();
                 notifyStateChanged();
 
@@ -440,6 +474,9 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     }
 
     private void onDisconnected() {
+        recordBatteryEvent("DISC", mState.batteryLeft, mState.batteryRight, mState.batteryCase, true);
+        mAncRestorePending = false;
+        mLogPendingConnectBat = false;
         cancelPendingCaselessEnter();
         stopDeviceQueryLoop();
         disconnectInternal();
@@ -452,8 +489,6 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         mState.chargingRight = false;
         mState.chargingCase = false;
         mSavedAncBeforeSingleWear = -1;
-        mLastSteadyAnc = -1;
-        mPrevNonOffAnc = -1;
         mLastAutoOffPushMs = 0L;
         mPendingCaselessAnc = -1;
         if (mIsForeground) {
@@ -537,10 +572,59 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
             sendCmd(RealmeProtocol.OP_HIGH_VOLUME_QUERY, 0x01, new byte[0]);
             Thread.sleep(80);
             sendCmd(RealmeProtocol.OP_AUTO_POWER_OFF_QUERY, 0x01, new byte[0]);
+            Thread.sleep(160);
+            restoreSavedAncSettings();
             mMainHandler.postDelayed(this::queryConnectedDevices, 1500);
         } catch (Exception e) {
+            mAncRestorePending = false;
             Log.e(TAG, "Error sending queries", e);
         }
+    }
+
+    private void restoreSavedAncSettings() {
+        mAncRestorePending = false;
+        if (!mRunning) return;
+        SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        int savedMode = prefs.getInt("saved_anc_mode", -1);
+        int savedLevel = prefs.getInt("saved_anc_level", -1);
+        int savedCycle = prefs.getInt("saved_anc_cycle", -1);
+        boolean hasWind = prefs.contains("saved_wind_noise");
+        boolean hasVocal = prefs.contains("saved_vocal_enhance");
+
+        Log.d(TAG, "Restoring saved ANC prefs: mode=" + savedMode + " level=" + savedLevel
+                + " cycle=" + savedCycle + " hasWind=" + hasWind + " hasVocal=" + hasVocal
+                + " caselessStandby=" + mState.inCaselessStandby);
+
+        try {
+            if (savedCycle >= 0) {
+                setAncHoldCycleInternal(savedCycle, false);
+                Thread.sleep(60);
+            }
+            if (hasWind) {
+                boolean wind = prefs.getBoolean("saved_wind_noise", true);
+                mState.windNoiseReduction = wind;
+                sendCmd(RealmeProtocol.OP_FEATURES_SET, 0x04, new byte[]{(byte) RealmeProtocol.FEAT_WIND_NOISE, (byte) (wind ? 1 : 0)});
+                Thread.sleep(60);
+            }
+            if (hasVocal) {
+                boolean vocal = prefs.getBoolean("saved_vocal_enhance", true);
+                mState.vocalEnhancement = vocal;
+                sendCmd(RealmeProtocol.OP_FEATURES_SET, 0x04, new byte[]{(byte) RealmeProtocol.FEAT_VOCAL_ENHANCE, (byte) (vocal ? 1 : 0)});
+                Thread.sleep(60);
+            }
+            if (!mState.inCaselessStandby) {
+                if (savedMode > 0) {
+                    setAncModeInternal(savedMode, false);
+                    Thread.sleep(60);
+                }
+                if (savedLevel > 0) {
+                    setAncLevelInternal(savedLevel, false);
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Error restoring ANC prefs", e);
+        }
+        notifyStateChanged();
     }
 
     // ------------------------------------------------------------------------
@@ -578,19 +662,43 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
             if (!mState.inCaselessStandby) {
                 mPendingCaselessAnc = -1;
             }
+            getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putInt("saved_anc_mode", mode)
+                .apply();
         }
         sendCmd(RealmeProtocol.OP_ANC_SET, 0x04, new byte[]{0x01, 0x01, (byte) mode});
         notifyStateChanged();
     }
 
     public void setAncLevel(int level) {
+        setAncLevelInternal(level, true);
+    }
+
+    private void setAncLevelInternal(int level, boolean persist) {
         mState.ancLevel = level;
+        if (persist) {
+            getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putInt("saved_anc_level", level)
+                .apply();
+        }
         sendCmd(RealmeProtocol.OP_ANC_SET, 0x04, new byte[]{0x01, 0x02, (byte) level});
         notifyStateChanged();
     }
 
     public void setAncHoldCycle(int mask) {
+        setAncHoldCycleInternal(mask, true);
+    }
+
+    private void setAncHoldCycleInternal(int mask, boolean persist) {
         mState.ancHoldCycleMask = mask;
+        if (persist) {
+            getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putInt("saved_anc_cycle", mask)
+                .apply();
+        }
         // Realme Buds Air 8 uses cycleType 2 [0x02, 0x02, mask]; send both subtypes for reliability
         sendCmd(RealmeProtocol.OP_ANC_SET, 0x04, new byte[]{0x02, 0x02, (byte) mask});
         sendCmd(RealmeProtocol.OP_ANC_SET, 0x04, new byte[]{0x02, 0x01, (byte) mask});
@@ -621,6 +729,17 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     }
 
     public void setFeature(int featureId, int value) {
+        if (featureId == RealmeProtocol.FEAT_WIND_NOISE) {
+            getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("saved_wind_noise", value == 1)
+                .apply();
+        } else if (featureId == RealmeProtocol.FEAT_VOCAL_ENHANCE) {
+            getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("saved_vocal_enhance", value == 1)
+                .apply();
+        }
         sendCmd(RealmeProtocol.OP_FEATURES_SET, 0x04, new byte[]{(byte) featureId, (byte) value});
         // Optimistically update state
         updateFeatureState(featureId, value);
@@ -1026,6 +1145,7 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
     public void startFitTest() {
         mState.fitTestLeft = -1;
         mState.fitTestRight = -1;
+        notifyStateChanged();
         sendCmd(RealmeProtocol.OP_FIT_TEST, 0x04, new byte[]{0x01});
     }
 
@@ -1093,8 +1213,70 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
         if (left >= 0) mState.batteryLeft = left;
         if (right >= 0) mState.batteryRight = right;
         if (box >= 0) mState.batteryCase = box;
+        if (mLogPendingConnectBat) {
+            mLogPendingConnectBat = false;
+            recordBatteryEvent("CONN", mState.batteryLeft, mState.batteryRight, mState.batteryCase, true);
+        } else {
+            recordBatteryEvent("BAT", mState.batteryLeft, mState.batteryRight, mState.batteryCase, false);
+        }
         checkBatteryHealth();
         notifyStateChanged();
+    }
+
+    private void recordBatteryEvent(String event, int left, int right, int box, boolean force) {
+        if (!force && left == mLastLoggedBatL && right == mLastLoggedBatR && box == mLastLoggedBatC) {
+            return;
+        }
+        if (left < 0 && right < 0 && box < 0 && !"DISC".equals(event)) {
+            return;
+        }
+        mLastLoggedBatL = left;
+        mLastLoggedBatR = right;
+        mLastLoggedBatC = box;
+        long now = System.currentTimeMillis();
+        Log.d(TAG, String.format("BAT[%s] L=%d R=%d C=%d ANC=%d", event, left, right, box, mState.ancMode));
+        SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        String existing = prefs.getString(PREF_BATTERY_HISTORY, "");
+        String updated = appendBatteryLogEntry(existing, now, event, left, right, box, mState.ancMode, MAX_BATTERY_HISTORY);
+        prefs.edit().putString(PREF_BATTERY_HISTORY, updated).apply();
+    }
+
+    public static String appendBatteryLogEntry(String existing, long tsMs, String event, int left, int right, int box, int ancMode, int maxEntries) {
+        String entry = tsMs + "|" + event + "|" + left + "|" + right + "|" + box + "|" + ancMode;
+        List<String> lines = new ArrayList<>();
+        if (existing != null && !existing.isEmpty()) {
+            for (String s : existing.split("\n")) {
+                if (!s.isEmpty()) lines.add(s);
+            }
+        }
+        lines.add(entry);
+        int start = Math.max(0, lines.size() - Math.max(1, maxEntries));
+        StringBuilder sb = new StringBuilder();
+        for (int i = start; i < lines.size(); i++) {
+            if (i > start) sb.append('\n');
+            sb.append(lines.get(i));
+        }
+        return sb.toString();
+    }
+
+    public List<String> getBatteryHistory() {
+        List<String> out = new ArrayList<>();
+        String raw = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+            .getString(PREF_BATTERY_HISTORY, "");
+        if (raw != null && !raw.isEmpty()) {
+            String[] lines = raw.split("\n");
+            for (int i = lines.length - 1; i >= 0; i--) {
+                if (!lines[i].isEmpty()) out.add(lines[i]);
+            }
+        }
+        return out;
+    }
+
+    public void clearBatteryHistory() {
+        getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .remove(PREF_BATTERY_HISTORY)
+            .apply();
     }
 
     @Override
@@ -1513,6 +1695,10 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onAncModeUpdate(int mode) {
+        if (mAncRestorePending && getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE).contains("saved_anc_mode")) {
+            Log.d(TAG, "onAncModeUpdate(" + mode + ") skipped while saved ANC restore pending");
+            return;
+        }
         if (!mState.inCaselessStandby) {
             if (mode > 1) {
                 mLastSteadyAnc = mode;
@@ -1526,6 +1712,12 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
                     mLastSteadyAnc = 1;
                 }
             }
+            if (mode > 0 && !mAncRestorePending) {
+                getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putInt("saved_anc_mode", mode)
+                    .apply();
+            }
         }
         mState.ancMode = mode;
         notifyStateChanged();
@@ -1533,7 +1725,16 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onAncLevelUpdate(int level) {
+        if (mAncRestorePending && getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE).contains("saved_anc_level")) {
+            return;
+        }
         mState.ancLevel = level;
+        if (level > 0 && !mAncRestorePending) {
+            getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putInt("saved_anc_level", level)
+                .apply();
+        }
         notifyStateChanged();
     }
 
@@ -1545,7 +1746,19 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onFeatureUpdate(int featureId, int value) {
+        SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        if (mAncRestorePending) {
+            if (featureId == RealmeProtocol.FEAT_WIND_NOISE && prefs.contains("saved_wind_noise")) return;
+            if (featureId == RealmeProtocol.FEAT_VOCAL_ENHANCE && prefs.contains("saved_vocal_enhance")) return;
+        }
         updateFeatureState(featureId, value);
+        if (!mAncRestorePending) {
+            if (featureId == RealmeProtocol.FEAT_WIND_NOISE) {
+                prefs.edit().putBoolean("saved_wind_noise", value == 1).apply();
+            } else if (featureId == RealmeProtocol.FEAT_VOCAL_ENHANCE) {
+                prefs.edit().putBoolean("saved_vocal_enhance", value == 1).apply();
+            }
+        }
         notifyStateChanged();
     }
 
@@ -1661,7 +1874,14 @@ public class BudsService extends Service implements RealmeProtocol.Listener {
 
     @Override
     public void onAncHoldCycleUpdate(int mask) {
+        SharedPreferences prefs = getSharedPreferences("airbuds_prefs", Context.MODE_PRIVATE);
+        if (mAncRestorePending && prefs.contains("saved_anc_cycle")) {
+            return;
+        }
         mState.ancHoldCycleMask = mask;
+        if (mask >= 0 && !mAncRestorePending) {
+            prefs.edit().putInt("saved_anc_cycle", mask).apply();
+        }
         notifyStateChanged();
     }
 

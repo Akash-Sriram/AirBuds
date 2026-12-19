@@ -64,6 +64,7 @@ sealed interface ActiveDialog {
     data object PersonalAnc : ActiveDialog
     data object WearBothEarbuds : ActiveDialog
     data object GoldenHearingTest : ActiveDialog
+    data object BatteryHistory : ActiveDialog
     data class DeviceAction(val device: DeviceUiItem) : ActiveDialog
     data class RemoveDevice(val device: DeviceUiItem) : ActiveDialog
 }
@@ -494,10 +495,15 @@ fun FitTestDialog(
 ) {
     val palette = LocalAirBudsPalette.current
     var running by rememberSaveable { mutableStateOf(false) }
+    var sawReset by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(running, state.fitTestLeft, state.fitTestRight) {
-        if (running && (state.fitTestLeft != -1 || state.fitTestRight != -1)) {
+    LaunchedEffect(running, sawReset, state.fitTestLeft, state.fitTestRight) {
+        if (!running) return@LaunchedEffect
+        if (state.fitTestLeft == -1 && state.fitTestRight == -1) {
+            sawReset = true
+        } else if (sawReset && (state.fitTestLeft != -1 || state.fitTestRight != -1)) {
             running = false
+            sawReset = false
         }
     }
     DisposableEffect(Unit) {
@@ -525,11 +531,12 @@ fun FitTestDialog(
                         statusCol = palette.textMain
                     }
                     state.fitTestLeft != -1 || state.fitTestRight != -1 -> {
-                        val allGood = state.fitTestLeft == 0 && state.fitTestRight == 0
-                        statusMsg = if (allGood) {
-                            "Good acoustic seal detected in both ears!"
-                        } else {
-                            "Acoustic leak detected. Please adjust earbud position."
+                        val allGood = state.fitTestLeft == 1 && state.fitTestRight == 1
+                        val anyNotWorn = state.fitTestLeft == 4 || state.fitTestRight == 4
+                        statusMsg = when {
+                            allGood -> "Good acoustic seal detected in both ears!"
+                            anyNotWorn -> "Put both earbuds firmly in your ears to run the fit test."
+                            else -> "Acoustic leak detected. Please adjust earbud position."
                         }
                         statusCol = if (allGood) palette.success else palette.offline
                     }
@@ -542,23 +549,25 @@ fun FitTestDialog(
                 Spacer(Modifier.height(14.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
                     val leftTxt = when (state.fitTestLeft) {
-                        0 -> "Left: Good Seal"
-                        1 -> "Left: Adjust"
+                        1 -> "Left: Good Seal"
+                        4 -> "Left: Not in ear"
+                        0, 2, 3 -> "Left: Adjust"
                         else -> "Left: Ready"
                     }
                     val rightTxt = when (state.fitTestRight) {
-                        0 -> "Right: Good Seal"
-                        1 -> "Right: Adjust"
+                        1 -> "Right: Good Seal"
+                        4 -> "Right: Not in ear"
+                        0, 2, 3 -> "Right: Adjust"
                         else -> "Right: Ready"
                     }
                     val leftCol = when (state.fitTestLeft) {
-                        0 -> palette.success
-                        1 -> palette.offline
+                        1 -> palette.success
+                        0, 2, 3, 4 -> palette.offline
                         else -> palette.textMain
                     }
                     val rightCol = when (state.fitTestRight) {
-                        0 -> palette.success
-                        1 -> palette.offline
+                        1 -> palette.success
+                        0, 2, 3, 4 -> palette.offline
                         else -> palette.textMain
                     }
                     Text(leftTxt, color = leftCol, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -570,6 +579,7 @@ fun FitTestDialog(
             Button(
                 enabled = !running,
                 onClick = {
+                    sawReset = false
                     running = true
                     onStartFitTest()
                 },
@@ -604,10 +614,15 @@ fun PersonalAncDialog(
 ) {
     val palette = LocalAirBudsPalette.current
     var running by rememberSaveable { mutableStateOf(false) }
+    var sawTesting by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(running, state.personalAncStatus) {
-        if (running && (state.personalAncStatus == 1 || state.personalAncStatus == 2)) {
+    LaunchedEffect(running, sawTesting, state.personalAncStatus) {
+        if (!running) return@LaunchedEffect
+        if (state.personalAncStatus == 0) {
+            sawTesting = true
+        } else if (sawTesting && (state.personalAncStatus == 1 || state.personalAncStatus == 2)) {
             running = false
+            sawTesting = false
         }
     }
     DisposableEffect(Unit) {
@@ -639,6 +654,7 @@ fun PersonalAncDialog(
             Button(
                 enabled = !running,
                 onClick = {
+                    sawTesting = false
                     running = true
                     onStartSweep()
                 },
@@ -891,6 +907,112 @@ fun GoldenHearingTestDialog(
         dismissButton = {
             TextButton(onClick = attemptClose, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
                 Text("Cancel", color = palette.textDim)
+            }
+        },
+    )
+}
+
+@Composable
+fun BatteryHistoryDialog(
+    entries: List<String>,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalAirBudsPalette.current
+    val fmt = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault())
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.cardBg,
+        title = {
+            Text(
+                text = "Battery drain history",
+                color = palette.textMain,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            if (entries.isEmpty()) {
+                Text(
+                    text = "No battery events recorded yet. Events log automatically on connect, disconnect, and every battery % change.",
+                    color = palette.textDim,
+                    fontSize = 13.sp,
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    entries.forEach { raw ->
+                        val parts = raw.split("|")
+                        if (parts.size >= 6) {
+                            val ts = parts[0].toLongOrNull() ?: 0L
+                            val ev = parts[1]
+                            val l = parts[2].toIntOrNull() ?: -1
+                            val r = parts[3].toIntOrNull() ?: -1
+                            val c = parts[4].toIntOrNull() ?: -1
+                            val anc = parts[5].toIntOrNull() ?: 0
+                            val timeStr = if (ts > 0L) fmt.format(java.util.Date(ts)) else "--"
+                            val ancStr = when (anc) {
+                                8 -> "ANC"
+                                2 -> "Trans"
+                                1 -> "Off"
+                                else -> "--"
+                            }
+                            val evLabel = when (ev) {
+                                "CONN" -> "Connected"
+                                "DISC" -> "Disconnected"
+                                else -> "Update"
+                            }
+                            val lTxt = if (l >= 0) "$l%" else "--"
+                            val rTxt = if (r >= 0) "$r%" else "--"
+                            val cTxt = if (c > 0) "$c%" else "--"
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(OneUiShapes.Tile)
+                                    .background(palette.cardInner)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = "$timeStr • $evLabel",
+                                        color = palette.textMain,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = ancStr,
+                                        color = palette.primary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                Text(
+                                    text = "L: $lTxt   R: $rTxt   Case: $cTxt",
+                                    color = palette.textDim,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = palette.primary)
+            }
+        },
+        dismissButton = {
+            if (entries.isNotEmpty()) {
+                TextButton(onClick = onClear) {
+                    Text("Clear", color = palette.destructive)
+                }
             }
         },
     )

@@ -88,4 +88,19 @@ class AirBudsUiStateTest {
         assertTrue(dst.highVolumeBoost)
         assertEquals(15, dst.autoPowerOffMinutes)
     }
+
+    @Test
+    fun appendBatteryLogEntry_formatsAndCapsToMaxEntries() {
+        var log = ""
+        log = BudsService.appendBatteryLogEntry(log, 1000L, "CONN", 100, 100, 0, 8, 3)
+        log = BudsService.appendBatteryLogEntry(log, 2000L, "BAT", 100, 90, 0, 8, 3)
+        log = BudsService.appendBatteryLogEntry(log, 3000L, "BAT", 90, 90, 0, 8, 3)
+        log = BudsService.appendBatteryLogEntry(log, 4000L, "DISC", 90, 90, 0, 8, 3)
+
+        val lines = log.split("\n")
+        assertEquals(3, lines.size)
+        assertEquals("2000|BAT|100|90|0|8", lines[0])
+        assertEquals("3000|BAT|90|90|0|8", lines[1])
+        assertEquals("4000|DISC|90|90|0|8", lines[2])
+    }
 }

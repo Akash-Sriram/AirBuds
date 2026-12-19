@@ -55,6 +55,7 @@ import org.airbridge.tws.ui.AirBudsTheme
 import org.airbridge.tws.ui.AirBudsUiState
 import org.airbridge.tws.ui.AllDevicesScreen
 import org.airbridge.tws.ui.AncLevelDialog
+import org.airbridge.tws.ui.BatteryHistoryDialog
 import org.airbridge.tws.ui.DeviceActionDialog
 import org.airbridge.tws.ui.DeviceUiItem
 import org.airbridge.tws.ui.FitTestDialog
@@ -418,6 +419,9 @@ class MainActivity : ComponentActivity(), BudsState.Listener {
                                 onFactoryReset = {
                                     if (requireConnected()) activeDialog = ActiveDialog.FactoryReset
                                 },
+                                onOpenBatteryHistory = {
+                                    activeDialog = ActiveDialog.BatteryHistory
+                                },
                             )
                         }
                     }
@@ -588,6 +592,15 @@ class MainActivity : ComponentActivity(), BudsState.Listener {
                         Text("OK", color = palette.primary)
                     }
                 },
+            )
+            ActiveDialog.BatteryHistory -> BatteryHistoryDialog(
+                entries = service?.getBatteryHistory().orEmpty(),
+                onClear = {
+                    service?.clearBatteryHistory()
+                    activeDialog = null
+                    Toast.makeText(this@MainActivity, "Battery history cleared", Toast.LENGTH_SHORT).show()
+                },
+                onDismiss = { activeDialog = null },
             )
             ActiveDialog.GoldenHearingTest -> GoldenHearingTestDialog(
                 onPlayTone = { ear, band, db -> service?.playHearingTone(ear, band, db) },
