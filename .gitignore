@@ -22,7 +22,7 @@ Stock apk/
 *.p12
 *.key
 *.pem
-!keystore/airbuds.jks
+keystore/signing.properties
 
 # Reference research repositories (external cloned code)
 reference/BudsLink/

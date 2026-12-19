@@ -1,7 +1,30 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application") version "9.5.3"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
+
+val signingProps = Properties().apply {
+    val propsFile = rootProject.file("keystore/signing.properties")
+    if (propsFile.isFile) {
+        propsFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingProp(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty(name)?.takeIf { it.isNotBlank() }
+
+val resolvedKeystorePath = signingProp("KEYSTORE_FILE")
+val resolvedStorePassword = signingProp("STORE_PASSWORD")?.removePrefix("pass:")
+val resolvedKeyAlias = signingProp("KEY_ALIAS")
+val resolvedKeyPassword = signingProp("KEY_PASSWORD")?.removePrefix("pass:")
+val hasReleaseSigning = resolvedKeystorePath != null &&
+    file(resolvedKeystorePath).isFile &&
+    resolvedStorePassword != null &&
+    resolvedKeyAlias != null &&
+    resolvedKeyPassword != null
 
 android {
     namespace = "org.airbridge.tws"
@@ -15,17 +38,19 @@ android {
         applicationId = "org.airbridge.tws"
         minSdk = 26
         targetSdk = 35
-        versionCode = 171
-        versionName = "1.7.1"
+        versionCode = 172
+        versionName = "1.7.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file(System.getenv("KEYSTORE_FILE") ?: "keystore/airbuds.jks")
-            storePassword = System.getenv("STORE_PASSWORD")?.removePrefix("pass:") ?: "airbuds2026"
-            keyAlias = System.getenv("KEY_ALIAS") ?: "airbuds"
-            keyPassword = System.getenv("KEY_PASSWORD")?.removePrefix("pass:") ?: "airbuds2026"
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(resolvedKeystorePath!!)
+                storePassword = resolvedStorePassword!!
+                keyAlias = resolvedKeyAlias!!
+                keyPassword = resolvedKeyPassword!!
+            }
         }
     }
 
@@ -37,10 +62,18 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
